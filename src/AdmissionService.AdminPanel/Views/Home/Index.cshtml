@@ -1,0 +1,14 @@
+﻿@{ ViewData["Title"] = "Главная"; }
+<h1>Админка</h1>
+<p>Роль: <b>@ViewBag.Role</b></p>
+@if (ViewBag.Role == "Administrator")
+{
+    <ul>
+        <li><a href="/Managers/Create">Создать менеджера</a></li>
+        <li><a href="/Dictionary/Index">Импорт справочников</a></li>
+    </ul>
+}
+else
+{
+    <p>В этой упрощённой админке доступны только функции администратора.</p>
+}

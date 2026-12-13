@@ -1,0 +1,25 @@
+using AdmissionService.Shared.Options;
+using AdmissionService.UserService.Abstractions;
+using AdmissionService.UserService.DTOs;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace AdmissionService.UserService.Controllers;
+
+[ApiController]
+[Route("api/internal/users")]
+public class InternalUsersController(
+    IUserService userService,
+    IOptions<InternalApiOptions> internalApiOptions) : ControllerBase
+{
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<UserProfileDto>> GetUser(
+        Guid id,
+        [FromHeader(Name = "X-Internal-Api-Key")] string? apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey) || apiKey != internalApiOptions.Value.ApiKey)
+            return Unauthorized();
+
+        return Ok(await userService.GetUserProfileAsync(id, HttpContext.RequestAborted));
+    }
+}

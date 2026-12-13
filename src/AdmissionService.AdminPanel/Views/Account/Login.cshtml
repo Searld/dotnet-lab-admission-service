@@ -1,0 +1,10 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Вход"; Layout = null; }
+<h1>Вход в админ-панель</h1>
+@if (Model.Error != null) { <p style="color:red">@Model.Error</p> }
+<form method="post">
+    <p>Email: <input type="email" name="Email" value="@Model.Email" required /></p>
+    <p>Пароль: <input type="password" name="Password" required /></p>
+    <p><button type="submit">Войти</button></p>
+</form>
+<p>Тест: admin@admission.local / Admin123!</p>

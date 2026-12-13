@@ -1,0 +1,49 @@
+using AdmissionService.AdmissionService.Clients;
+using AdmissionService.AdmissionService.Entities;
+using AdmissionService.AdmissionService.Exceptions;
+
+namespace AdmissionService.AdmissionService.Services;
+
+public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
+{
+    public async Task ValidateProgramAdditionAsync(
+        AdmissionApplication admission,
+        DictionaryProgramDto newProgram,
+        CancellationToken cancellationToken = default)
+    {
+        if (newProgram.EducationLevel is null || newProgram.Faculty is null)
+            throw new ValidationException("Program must have faculty and education level");
+
+        var documentTypes = await dictionaryApiClient.GetDocumentTypesAsync(cancellationToken);
+
+        var levelIds = admission.SelectedPrograms
+            .Select(p => p.EducationLevelId)
+            .Append(newProgram.EducationLevel.Id)
+            .Distinct()
+            .ToList();
+
+        if (levelIds.Count <= 1) return;
+
+        if (levelIds.Count > 2 ||
+            (!IsNextLevel(levelIds[0], levelIds[1], documentTypes) &&
+             !IsNextLevel(levelIds[1], levelIds[0], documentTypes)))
+        {
+            throw new ValidationException("Selected programs must belong to compatible education levels");
+        }
+
+        if (admission.EducationDocumentLevelId.HasValue &&
+            !IsNextLevel(admission.EducationDocumentLevelId.Value, newProgram.EducationLevel.Id, documentTypes))
+        {
+            throw new ValidationException("Program education level must match the education document level or be an allowed next level");
+        }
+    }
+    private static bool IsNextLevel(int fromId, int toId, List<DictionaryDocumentTypeDto> documentTypes)
+    {
+        if (fromId == toId) return true;
+
+        return documentTypes
+            .Where(dt => dt.EducationLevel.Id == fromId)
+            .SelectMany(dt => dt.NextEducationLevels)
+            .Any(l => l.Id == toId);
+    }
+}

@@ -1,0 +1,93 @@
+@AdmissionService.DictionaryService_HostAddress = http://localhost:7003
+
+### ==================== PUBLIC ENDPOINTS ====================
+
+### Get Education Levels
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/dictionary/education-levels
+Accept: application/json
+
+###
+
+### Get Faculties
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/dictionary/faculties
+Accept: application/json
+
+###
+
+### Get Programs (Page 1, Size 10)
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/dictionary/programs?page=1&size=10
+Accept: application/json
+
+###
+
+### Get Programs (Page 2, Size 5)
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/dictionary/programs?page=2&size=5
+Accept: application/json
+
+###
+
+### Get Document Types
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/dictionary/document-types
+Accept: application/json
+
+###
+
+### ==================== ADMIN ENDPOINTS ====================
+
+### Import Education Levels
+POST {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/education-levels
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Import Faculties
+POST {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/faculties
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Import Programs
+POST {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/programs?totalPages=5
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Import Document Types
+POST {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/document-types
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Get All Import Statuses
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/status
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Get Last Import Status for EducationLevels
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/status/EducationLevels
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Get Last Import Status for Faculties
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/status/Faculties
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Get Last Import Status for Programs
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/status/Programs
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###
+
+### Get Last Import Status for DocumentTypes
+GET {{AdmissionService.DictionaryService_HostAddress}}/api/admin/dictionary/import/status/DocumentTypes
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+###

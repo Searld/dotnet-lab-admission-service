@@ -1,0 +1,26 @@
+@model DictionaryViewModel
+@{ ViewData["Title"] = "Справочники"; }
+<h1>Импорт справочников</h1>
+@if (Model.Message != null) { <p><b>@Model.Message</b></p> }
+@if (Model.Error != null) { <p style="color:red">@Model.Error</p> }
+<p>Запустите импорт в порядке: уровни → факультеты → программы → типы документов.</p>
+<ul>
+    <li><form method="post" asp-action="Import" style="display:inline"><input type="hidden" name="type" value="education-levels" /><button>Импорт уровней образования</button></form></li>
+    <li><form method="post" asp-action="Import" style="display:inline"><input type="hidden" name="type" value="faculties" /><button>Импорт факультетов</button></form></li>
+    <li><form method="post" asp-action="Import" style="display:inline"><input type="hidden" name="type" value="programs" /><button>Импорт программ</button></form></li>
+    <li><form method="post" asp-action="Import" style="display:inline"><input type="hidden" name="type" value="document-types" /><button>Импорт типов документов</button></form></li>
+</ul>
+<h2>Статусы импорта</h2>
+<table border="1" cellpadding="4">
+    <tr><th>Тип</th><th>Статус</th><th>Записей</th><th>Завершён</th><th>Ошибка</th></tr>
+    @foreach (var s in Model.Statuses.OrderByDescending(x => x.CompletedAt))
+    {
+        <tr>
+            <td>@s.ImportType</td>
+            <td>@s.Status</td>
+            <td>@s.ImportedRecords / @s.TotalRecords</td>
+            <td>@s.CompletedAt?.ToLocalTime()</td>
+            <td>@s.ErrorMessage</td>
+        </tr>
+    }
+</table>

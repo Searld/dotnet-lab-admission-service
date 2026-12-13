@@ -1,0 +1,18 @@
+@model CreateManagerViewModel
+@{ ViewData["Title"] = "Создать менеджера"; }
+<h1>Создать менеджера</h1>
+@if (Model.Message != null) { <p><b>@Model.Message</b></p> }
+@if (Model.Error != null) { <p style="color:red">@Model.Error</p> }
+<form method="post">
+    <p>Email: <input name="Email" value="@Model.Email" required /></p>
+    <p>Пароль: <input type="password" name="Password" required /></p>
+    <p>Имя: <input name="FirstName" value="@Model.FirstName" required /></p>
+    <p>Фамилия: <input name="LastName" value="@Model.LastName" required /></p>
+    <p>Роль:
+        <select name="Role">
+            <option value="Manager">Manager</option>
+            <option value="HeadManager">HeadManager</option>
+        </select>
+    </p>
+    <p><button type="submit">Создать</button></p>
+</form>
