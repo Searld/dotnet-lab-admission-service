@@ -24,19 +24,31 @@ public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
 
         if (levelIds.Count <= 1) return;
 
+        EnsureCompatibleLevels(levelIds, documentTypes);
+        EnsureDocumentAllowsProgram(admission.EducationDocumentLevelId, newProgram.EducationLevel.Id, documentTypes);
+    }
+
+    private static void EnsureCompatibleLevels(
+        List<int> levelIds, List<DictionaryDocumentTypeDto> documentTypes)
+    {
         if (levelIds.Count > 2 ||
             (!IsNextLevel(levelIds[0], levelIds[1], documentTypes) &&
              !IsNextLevel(levelIds[1], levelIds[0], documentTypes)))
         {
             throw new ValidationException("Selected programs must belong to compatible education levels");
         }
+    }
 
-        if (admission.EducationDocumentLevelId.HasValue &&
-            !IsNextLevel(admission.EducationDocumentLevelId.Value, newProgram.EducationLevel.Id, documentTypes))
+    private static void EnsureDocumentAllowsProgram(
+        int? documentLevel, int targetLevel, List<DictionaryDocumentTypeDto> documentTypes)
+    {
+        if (documentLevel.HasValue &&
+            !IsNextLevel(documentLevel.Value, targetLevel, documentTypes))
         {
             throw new ValidationException("Program education level must match the education document level or be an allowed next level");
         }
     }
+
     private static bool IsNextLevel(int fromId, int toId, List<DictionaryDocumentTypeDto> documentTypes)
     {
         if (fromId == toId) return true;
