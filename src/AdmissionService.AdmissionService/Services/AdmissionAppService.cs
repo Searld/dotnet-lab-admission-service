@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.AdmissionService.Abstractions;
 using AdmissionService.AdmissionService.Clients;
 using AdmissionService.AdmissionService.Data;
@@ -200,7 +201,7 @@ public class AdmissionAppService(
         string? accessToken = null,
         CancellationToken cancellationToken = default)
     {
-        if (actor.Role is not ("Manager" or "HeadManager" or "Administrator"))
+        if (actor.Role is not (ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator))
             throw new ForbiddenException();
 
         var baseQuery = BuildAdmissionsQuery(actor, query);
@@ -419,7 +420,7 @@ public class AdmissionAppService(
         if (query.UnassignedOnly == true)
             q = q.Where(a => a.AssignedManagerId == null);
 
-        if (query.AssignedToMeOnly == true && actor.Role == "Manager")
+        if (query.AssignedToMeOnly == true && actor.Role == ActorRole.Manager)
             q = q.Where(a => a.AssignedManagerId == actor.UserId);
 
         if (query.ProgramId.HasValue)
@@ -461,15 +462,15 @@ public class AdmissionAppService(
 
     private static void EnsureCanView(AdmissionApplication admission, ActorContext actor)
     {
-        if (actor.Role is "Manager" or "HeadManager" or "Administrator") return;
-        if (actor.Role == "Applicant" && admission.ApplicantUserId == actor.UserId) return;
+        if (actor.Role is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator) return;
+        if (actor.Role == ActorRole.Applicant && admission.ApplicantUserId == actor.UserId) return;
         throw new ForbiddenException();
     }
 
     private static void EnsureCanEdit(AdmissionApplication admission, ActorContext actor)
     {
-        if (actor.Role is "HeadManager" or "Administrator") return;
-        if (actor.Role == "Manager" && admission.AssignedManagerId == actor.UserId) return;
+        if (actor.Role is ActorRole.HeadManager or ActorRole.Administrator) return;
+        if (actor.Role == ActorRole.Manager && admission.AssignedManagerId == actor.UserId) return;
         throw new ForbiddenException("You can only edit admissions assigned to you");
     }
 

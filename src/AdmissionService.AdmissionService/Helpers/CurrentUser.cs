@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.AdmissionService.DTOs;
 using System.Security.Claims;
 
@@ -16,8 +17,8 @@ public static class CurrentUser
     public static ActorContext GetActor(ClaimsPrincipal user) =>
         new(GetUserId(user), GetRole(user));
 
-    private static string GetRole(ClaimsPrincipal user) =>
-        user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException("Role not found in token");
+    private static ActorRole GetRole(ClaimsPrincipal user) =>
+        ActorRoles.FromClaim(user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException("Role not found in token"));
 
     public static string? GetAccessToken(HttpContext httpContext)
     {

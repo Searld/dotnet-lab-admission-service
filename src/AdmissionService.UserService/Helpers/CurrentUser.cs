@@ -10,8 +10,8 @@ public static class CurrentUser
         return Guid.TryParse(id, out var userId) ? userId : throw new UnauthorizedAccessException();
     }
 
-    public static string GetRole(ClaimsPrincipal user) =>
-        user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException();
+    public static ActorRole GetRole(ClaimsPrincipal user) =>
+        ActorRoles.FromClaim(user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException());
 
     public static string GetAccessToken(HttpContext context)
     {

@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.UserService.DTOs;
 
 namespace AdmissionService.UserService.Abstractions;
@@ -16,7 +17,7 @@ public interface IUserService
         Guid userId,
         UpdateProfileRequest request,
         Guid editorUserId,
-        string editorRole,
+        ActorRole editorRole,
         string? accessToken = null,
         CancellationToken cancellationToken = default);
 

@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.Shared.Events;
 using AdmissionService.Shared.Messaging;
 using AdmissionService.UserService.Abstractions;
@@ -129,7 +130,7 @@ public class UserService(
         Guid userId,
         UpdateProfileRequest request,
         Guid editorUserId,
-        string editorRole,
+        ActorRole editorRole,
         string? accessToken = null,
         CancellationToken cancellationToken = default)
     {
@@ -137,7 +138,7 @@ public class UserService(
             .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken)
             ?? throw new EntityNotFoundException("User", userId);
 
-        if (editorRole is "Manager" or "HeadManager" or "Administrator" && user.Role != UserRole.Applicant)
+        if (editorRole is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator && user.Role != UserRole.Applicant)
             throw new ForbiddenException("staff have no permission for edit staff's profiles");
 
         await EnsureCanEditProfileAsync(user, editorUserId, editorRole, accessToken, cancellationToken);
@@ -226,20 +227,20 @@ public class UserService(
     private async Task EnsureCanEditProfileAsync(
         User user,
         Guid editorUserId,
-        string editorRole,
+        ActorRole editorRole,
         string? accessToken,
         CancellationToken cancellationToken)
     {
-        if (user.Role != UserRole.Applicant || editorUserId != user.Id && editorRole is not ("Administrator" or "HeadManager"))
+        if (user.Role != UserRole.Applicant || editorUserId != user.Id && editorRole is not (ActorRole.Administrator or ActorRole.HeadManager))
             throw new ForbiddenException();
 
         if (string.IsNullOrEmpty(accessToken))
             throw new ForbiddenException("Access token is required");
 
         AdmissionAccessDto? admission;
-        if (editorRole == "Applicant" && editorUserId == user.Id)
+        if (editorRole == ActorRole.Applicant && editorUserId == user.Id)
             admission = await admissionApiClient.GetMyAdmissionAsync(accessToken, cancellationToken);
-        else if (editorRole is "Manager" or "HeadManager" or "Administrator")
+        else if (editorRole is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator)
             admission = await admissionApiClient.GetByApplicantAsync(user.Id, accessToken, cancellationToken);
         else
             throw new ForbiddenException();
@@ -250,7 +251,7 @@ public class UserService(
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
 
-        if (editorRole == "Manager" && admission.AssignedManagerId != editorUserId)
+        if (editorRole == ActorRole.Manager && admission.AssignedManagerId != editorUserId)
             throw new ForbiddenException("You can only edit applicants assigned to you");
     }
 }
