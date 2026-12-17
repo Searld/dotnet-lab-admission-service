@@ -1,5 +1,13 @@
 namespace AdmissionService.DictionaryService.Entities;
 
+public enum ImportState
+{
+    Pending,
+    InProgress,
+    Completed,
+    Failed
+}
+
 public class ImportStatus
 {
     public Guid Id { get; set; }
@@ -14,7 +22,7 @@ public class ImportStatus
     
     public int ImportedRecords { get; set; }
     
-    public string Status { get; set; } = "Pending";
+    public ImportState Status { get; set; } = ImportState.Pending;
     
     public string? ErrorMessage { get; set; }
     

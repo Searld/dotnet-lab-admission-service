@@ -72,7 +72,7 @@ public class DictionaryServiceDbContext(DbContextOptions<DictionaryServiceDbCont
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.ImportType).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.Status).HasConversion<string>().IsRequired().HasMaxLength(20);
             entity.HasIndex(e => e.Status);
         });
     }

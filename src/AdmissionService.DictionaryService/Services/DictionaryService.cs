@@ -253,7 +253,7 @@ public class DictionaryService(
     {
         logger.LogInformation("Starting import of {ImportType}", importType);
 
-        var importStatus = new ImportStatus { ImportType = importType, Status = "InProgress" };
+        var importStatus = new ImportStatus { ImportType = importType, Status = ImportState.InProgress };
         dbContext.ImportStatuses.Add(importStatus);
         await dbContext.SaveChangesAsync();
 
@@ -262,7 +262,7 @@ public class DictionaryService(
             var importedCount = await importAction();
             importStatus.TotalRecords = importedCount;
             importStatus.ImportedRecords = importedCount;
-            importStatus.Status = "Completed";
+            importStatus.Status = ImportState.Completed;
             importStatus.CompletedAt = DateTime.UtcNow;
 
             dbContext.ImportStatuses.Update(importStatus);
@@ -275,7 +275,7 @@ public class DictionaryService(
                 new DictionaryImportedEvent(
                     importType,
                     importedCount,
-                    importStatus.Status,
+                    importStatus.Status.ToString(),
                     importStatus.CompletedAt.Value),
                 CancellationToken.None);
 
@@ -285,7 +285,7 @@ public class DictionaryService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Error importing {ImportType}", importType);
-            importStatus.Status = "Failed";
+            importStatus.Status = ImportState.Failed;
             importStatus.ErrorMessage = ex.Message;
             importStatus.CompletedAt = DateTime.UtcNow;
             dbContext.ImportStatuses.Update(importStatus);
@@ -539,7 +539,7 @@ public class DictionaryService(
         CompletedAt = status.CompletedAt,
         TotalRecords = status.TotalRecords,
         ImportedRecords = status.ImportedRecords,
-        Status = status.Status,
+        Status = status.Status.ToString(),
         ErrorMessage = status.ErrorMessage
     };
 }
