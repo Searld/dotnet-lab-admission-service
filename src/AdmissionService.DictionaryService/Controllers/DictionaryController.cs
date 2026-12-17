@@ -24,21 +24,14 @@ public class DictionaryController(IDictionaryService dictionaryService) : Contro
     }
 
     [HttpGet("programs")]
-    public async Task<ActionResult<ProgramPagedListDto>> GetPrograms(
-        [FromQuery] int page = 1,
-        [FromQuery] int size = 10,
-        [FromQuery] Guid? facultyId = null,
-        [FromQuery] int? educationLevelId = null,
-        [FromQuery] string? educationForm = null,
-        [FromQuery] string? language = null,
-        [FromQuery] string? search = null)
+    public async Task<ActionResult<ProgramPagedListDto>> GetPrograms([FromQuery] ProgramQuery options)
     {
-        if (page < 1)
+        if (options.Page < 1)
             throw new ValidationException("Page must be >= 1");
-        if (size < 1 || size > MaxPageSize)
+        if (options.Size < 1 || options.Size > MaxPageSize)
             throw new ValidationException($"Size must be between 1 and {MaxPageSize}");
 
-        return Ok(await dictionaryService.GetProgramsAsync(page, size, facultyId, educationLevelId, educationForm, language, search));
+        return Ok(await dictionaryService.GetProgramsAsync(options));
     }
 
     [HttpGet("programs/{id:guid}")]

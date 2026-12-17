@@ -6,14 +6,7 @@ public interface IDictionaryService
 {
     Task<List<EducationLevelDto>> GetEducationLevelsAsync();
     Task<List<FacultyDto>> GetFacultiesAsync();
-    Task<ProgramPagedListDto> GetProgramsAsync(
-        int page = 1,
-        int size = 10,
-        Guid? facultyId = null,
-        int? educationLevelId = null,
-        string? educationForm = null,
-        string? language = null,
-        string? search = null);
+    Task<ProgramPagedListDto> GetProgramsAsync(ProgramQuery options);
     Task<ProgramDto?> GetProgramByIdAsync(Guid programId);
     Task<List<EducationDocumentTypeDto>> GetDocumentTypesAsync();
 

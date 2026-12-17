@@ -47,17 +47,10 @@ public class DictionaryService(
         }) ?? [];
     }
 
-    public async Task<ProgramPagedListDto> GetProgramsAsync(
-        int page = 1,
-        int size = 10,
-        Guid? facultyId = null,
-        int? educationLevelId = null,
-        string? educationForm = null,
-        string? language = null,
-        string? search = null)
+    public async Task<ProgramPagedListDto> GetProgramsAsync(ProgramQuery options)
     {
         var cacheKey =
-            $"programs:{page}:{size}:{facultyId}:{educationLevelId}:{educationForm}:{language}:{search}";
+            $"programs:{options.Page}:{options.Size}:{options.FacultyId}:{options.EducationLevelId}:{options.EducationForm}:{options.Language}:{options.Search}";
 
         if (cache.TryGetValue(cacheKey, out ProgramPagedListDto? cached) && cached is not null)
         {
@@ -66,29 +59,29 @@ public class DictionaryService(
 
         var query = dbContext.Programs.AsNoTracking().AsQueryable();
 
-        if (facultyId.HasValue)
+        if (options.FacultyId.HasValue)
         {
-            query = query.Where(p => p.FacultyId == facultyId.Value);
+            query = query.Where(p => p.FacultyId == options.FacultyId.Value);
         }
 
-        if (educationLevelId.HasValue)
+        if (options.EducationLevelId.HasValue)
         {
-            query = query.Where(p => p.EducationLevelId == educationLevelId.Value);
+            query = query.Where(p => p.EducationLevelId == options.EducationLevelId.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(educationForm))
+        if (!string.IsNullOrWhiteSpace(options.EducationForm))
         {
-            query = query.Where(p => p.EducationForm == educationForm);
+            query = query.Where(p => p.EducationForm == options.EducationForm);
         }
 
-        if (!string.IsNullOrWhiteSpace(language))
+        if (!string.IsNullOrWhiteSpace(options.Language))
         {
-            query = query.Where(p => p.Language == language);
+            query = query.Where(p => p.Language == options.Language);
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(options.Search))
         {
-            var term = search.Trim().ToLowerInvariant();
+            var term = options.Search.Trim().ToLowerInvariant();
             query = query.Where(p =>
                 p.Name.ToLower().Contains(term) ||
                 (p.Code != null && p.Code.ToLower().Contains(term)));
@@ -100,8 +93,8 @@ public class DictionaryService(
             .Include(p => p.Faculty)
             .Include(p => p.EducationLevel)
             .OrderBy(p => p.Name)
-            .Skip((page - 1) * size)
-            .Take(size)
+            .Skip((options.Page - 1) * options.Size)
+            .Take(options.Size)
             .Select(p => new ProgramDto
             {
                 Id = p.Id,
@@ -122,7 +115,7 @@ public class DictionaryService(
         var result = new ProgramPagedListDto
         {
             Programs = programs,
-            Pagination = new PageInfoDto { Current = page, Size = size, Count = totalCount }
+            Pagination = new PageInfoDto { Current = options.Page, Size = options.Size, Count = totalCount }
         };
 
         cache.Set(cacheKey, result, CacheDuration);
