@@ -231,20 +231,18 @@ public class UserService(
         string? accessToken,
         CancellationToken cancellationToken)
     {
-        if (user.Role != UserRole.Applicant || editorUserId != user.Id && editorRole is not (ActorRole.Administrator or ActorRole.HeadManager))
+        if (user.Role != UserRole.Applicant)
+            throw new ForbiddenException();
+
+        var isOwner = editorUserId == user.Id;
+        var canEditOthers = editorRole is ActorRole.Administrator or ActorRole.HeadManager;
+        if (!isOwner && !canEditOthers)
             throw new ForbiddenException();
 
         if (string.IsNullOrEmpty(accessToken))
             throw new ForbiddenException("Access token is required");
 
-        AdmissionAccessDto? admission;
-        if (editorRole == ActorRole.Applicant && editorUserId == user.Id)
-            admission = await admissionApiClient.GetMyAdmissionAsync(accessToken, cancellationToken);
-        else if (editorRole is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator)
-            admission = await admissionApiClient.GetByApplicantAsync(user.Id, accessToken, cancellationToken);
-        else
-            throw new ForbiddenException();
-
+        var admission = await LoadAdmissionForEditorAsync(user.Id, editorRole, accessToken, cancellationToken);
         if (admission is null)
             throw new ForbiddenException("Admission not found for applicant");
 
@@ -254,4 +252,14 @@ public class UserService(
         if (editorRole == ActorRole.Manager && admission.AssignedManagerId != editorUserId)
             throw new ForbiddenException("You can only edit applicants assigned to you");
     }
+
+    private Task<AdmissionAccessDto?> LoadAdmissionForEditorAsync(
+        Guid applicantId, ActorRole role, string accessToken, CancellationToken cancellationToken) =>
+        role switch
+        {
+            ActorRole.Applicant => admissionApiClient.GetMyAdmissionAsync(accessToken, cancellationToken),
+            ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator =>
+                admissionApiClient.GetByApplicantAsync(applicantId, accessToken, cancellationToken),
+            _ => throw new ForbiddenException()
+        };
 }
