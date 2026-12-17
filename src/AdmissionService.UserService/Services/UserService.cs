@@ -49,17 +49,7 @@ public class UserService(
             cancellationToken);
 
         logger.LogInformation("User registered: {Email}", user.Email);
-        return new AuthResponse
-        {
-            UserId = user.Id,
-            Email = user.Email,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Role = user.Role.ToString(),
-            AccessToken = jwtService.GenerateAccessToken(user),
-            RefreshToken = await GenerateAndSaveRefreshTokenAsync(user.Id, cancellationToken),
-            AccessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationMinutes)
-        };
+        return await IssueAuthResponseAsync(user, cancellationToken);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
@@ -71,17 +61,7 @@ public class UserService(
             throw new UnauthorizedException("Invalid email or password");
 
         logger.LogInformation("User logged in: {Email}", user.Email);
-        return new AuthResponse
-        {
-            UserId = user.Id,
-            Email = user.Email,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Role = user.Role.ToString(),
-            AccessToken = jwtService.GenerateAccessToken(user),
-            RefreshToken = await GenerateAndSaveRefreshTokenAsync(user.Id, cancellationToken),
-            AccessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationMinutes)
-        };
+        return await IssueAuthResponseAsync(user, cancellationToken);
     }
 
     public async Task<AuthResponse> RefreshTokenAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default)
@@ -103,6 +83,11 @@ public class UserService(
         refreshToken.Revoke(DateTime.UtcNow, "Token refreshed");
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        return await IssueAuthResponseAsync(user, cancellationToken);
+    }
+
+    private async Task<AuthResponse> IssueAuthResponseAsync(User user, CancellationToken cancellationToken)
+    {
         return new AuthResponse
         {
             UserId = user.Id,
