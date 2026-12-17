@@ -9,6 +9,8 @@ namespace AdmissionService.DictionaryService.Controllers;
 [Route("api/dictionary")]
 public class DictionaryController(IDictionaryService dictionaryService) : ControllerBase
 {
+    private const int MaxPageSize = 100;
+
     [HttpGet("education-levels")]
     public async Task<ActionResult<List<EducationLevelDto>>> GetEducationLevels()
     {
@@ -33,8 +35,8 @@ public class DictionaryController(IDictionaryService dictionaryService) : Contro
     {
         if (page < 1)
             throw new ValidationException("Page must be >= 1");
-        if (size < 1 || size > 100)
-            throw new ValidationException("Size must be between 1 and 100");
+        if (size < 1 || size > MaxPageSize)
+            throw new ValidationException($"Size must be between 1 and {MaxPageSize}");
 
         return Ok(await dictionaryService.GetProgramsAsync(page, size, facultyId, educationLevelId, educationForm, language, search));
     }
