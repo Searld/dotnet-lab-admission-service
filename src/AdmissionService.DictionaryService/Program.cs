@@ -43,6 +43,7 @@ builder.Services.AddDbContext<DictionaryServiceDbContext>(options =>
 builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqMessagePublisher>();
 
+builder.Services.AddScoped<AdmissionService.DictionaryService.Services.DictionaryImporter>();
 builder.Services.AddScoped<IDictionaryService, AdmissionService.DictionaryService.Services.DictionaryService>();
 
 var externalApi = builder.Configuration.GetSection("ExternalApi");
