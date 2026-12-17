@@ -13,35 +13,28 @@ public class NotificationConsumer(
 {
     protected override string QueueName => "notification-service";
 
-    protected override IEnumerable<string> RoutingKeys =>
-    [
-        "manager.created",
-        "user.registered",
-        "admission.status.changed",
-        "admission.manager.assigned"
-    ];
+    private delegate Task Handler(NotificationConsumer consumer, NotificationEmailService service, string body, CancellationToken ct);
+
+    private static readonly Dictionary<string, Handler> Handlers = new()
+    {
+        [EventRoutingKeys.ManagerCreated] = (consumer, service, body, ct) =>
+            service.SendManagerCreatedAsync(consumer.Deserialize<ManagerCreatedEvent>(body), ct),
+        [EventRoutingKeys.UserRegistered] = (consumer, service, body, ct) =>
+            service.SendUserRegisteredAsync(consumer.Deserialize<UserRegisteredEvent>(body), ct),
+        [EventRoutingKeys.AdmissionStatusChanged] = (consumer, service, body, ct) =>
+            service.SendAdmissionStatusChangedAsync(consumer.Deserialize<AdmissionStatusChangedEvent>(body), ct),
+        [EventRoutingKeys.ManagerAssigned] = (consumer, service, body, ct) =>
+            service.SendManagerAssignedAsync(consumer.Deserialize<ManagerAssignedToAdmissionEvent>(body), ct),
+    };
+
+    protected override IEnumerable<string> RoutingKeys => Handlers.Keys;
 
     protected override async Task HandleMessageAsync(string routingKey, string body, CancellationToken cancellationToken)
     {
-        using var scope = scopeFactory.CreateScope();
-        var emailService = scope.ServiceProvider.GetRequiredService<NotificationEmailService>();
+        if (!Handlers.TryGetValue(routingKey, out var handler)) return;
 
-        switch (routingKey)
-        {
-            case "manager.created":
-                await emailService.SendManagerCreatedAsync(Deserialize<ManagerCreatedEvent>(body), cancellationToken);
-                break;
-            case "user.registered":
-                await emailService.SendUserRegisteredAsync(Deserialize<UserRegisteredEvent>(body), cancellationToken);
-                break;
-            case "admission.status.changed":
-                await emailService.SendAdmissionStatusChangedAsync(
-                    Deserialize<AdmissionStatusChangedEvent>(body), cancellationToken);
-                break;
-            case "admission.manager.assigned":
-                await emailService.SendManagerAssignedAsync(
-                    Deserialize<ManagerAssignedToAdmissionEvent>(body), cancellationToken);
-                break;
-        }
+        using var scope = scopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<NotificationEmailService>();
+        await handler(this, service, body, cancellationToken);
     }
 }

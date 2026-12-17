@@ -267,7 +267,7 @@ public class AdmissionAppService(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await messagePublisher.PublishAsync(
-            "admission.manager.assigned",
+            EventRoutingKeys.ManagerAssigned,
             new ManagerAssignedToAdmissionEvent(admission.Id, admission.ApplicantUserId, managerId, null, DateTime.UtcNow),
             cancellationToken);
 
@@ -311,7 +311,7 @@ public class AdmissionAppService(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await messagePublisher.PublishAsync(
-            "admission.manager.assigned",
+            EventRoutingKeys.ManagerAssigned,
             new ManagerAssignedToAdmissionEvent(admission.Id, admission.ApplicantUserId, managerId, null, DateTime.UtcNow),
             cancellationToken);
 
@@ -397,7 +397,7 @@ public class AdmissionAppService(
         await dbContext.SaveChangesAsync(cancellationToken);
         
         await messagePublisher.PublishAsync(
-            "admission.status.changed",
+            EventRoutingKeys.AdmissionStatusChanged,
             new AdmissionStatusChangedEvent(
                 admission.Id,
                 admission.ApplicantUserId,

@@ -40,7 +40,7 @@ public class ManagerService(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await messagePublisher.PublishAsync(
-            "manager.created",
+            EventRoutingKeys.ManagerCreated,
             new ManagerCreatedEvent(manager.Id, manager.Email, manager.FirstName, manager.LastName, manager.Role.ToString(), manager.CreatedAt),
             cancellationToken);
 

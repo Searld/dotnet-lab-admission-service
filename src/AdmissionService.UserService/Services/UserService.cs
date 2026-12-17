@@ -45,7 +45,7 @@ public class UserService(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await messagePublisher.PublishAsync(
-            "user.registered",
+            EventRoutingKeys.UserRegistered,
             new UserRegisteredEvent(user.Id, user.Email, user.FirstName, user.LastName, user.CreatedAt),
             cancellationToken);
 
