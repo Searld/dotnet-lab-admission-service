@@ -32,5 +32,10 @@ public class AdmissionDbContext(DbContextOptions<AdmissionDbContext> options) : 
                 .HasForeignKey(e => e.AdmissionApplicationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<AdmissionApplication>()
+            .Navigation(a => a.SelectedPrograms)
+            .HasField("_selectedPrograms")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

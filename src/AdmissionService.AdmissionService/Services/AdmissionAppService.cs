@@ -52,22 +52,15 @@ public class AdmissionAppService(
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
 
-        if (admission.SelectedPrograms.Any(p => p.ProgramId == request.ProgramId))
-            throw new ConflictException("Program is already selected");
-
-        if (admission.SelectedPrograms.Count >= admissionSettings.Value.MaxSelectedPrograms)
-            throw new ValidationException($"Cannot select more than {admissionSettings.Value.MaxSelectedPrograms} programs");
+        var limit = admissionSettings.Value.MaxSelectedPrograms;
+        admission.EnsureCanAddProgram(request.ProgramId, limit);
 
         var program = await dictionaryApiClient.GetProgramByIdAsync(request.ProgramId, cancellationToken)
                       ?? throw new EntityNotFoundException("Program", request.ProgramId);
 
         await programSelectionValidator.ValidateProgramAdditionAsync(admission, program, cancellationToken);
 
-        var nextPriority = admission.SelectedPrograms.Count == 0
-            ? 1
-            : admission.SelectedPrograms.Max(p => p.Priority) + 1;
-
-        admission.SelectedPrograms.Add(new SelectedProgram
+        admission.AddProgram(new SelectedProgram
         {
             AdmissionApplicationId = admission.Id,
             ProgramId = program.Id,
@@ -76,9 +69,8 @@ public class AdmissionAppService(
             ProgramCode = program.Code,
             FacultyId = program.Faculty!.Id,
             FacultyName = program.Faculty.Name,
-            EducationLevelName = program.EducationLevel.Name,
-            Priority = nextPriority
-        });
+            EducationLevelName = program.EducationLevel.Name
+        }, limit);
 
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -121,16 +113,9 @@ public class AdmissionAppService(
     private async Task<AdmissionDto> ApplyProgramPriorityAsync(
         AdmissionApplication admission, Guid selectedProgramId, int priority, CancellationToken cancellationToken)
     {
-        if (priority < 1 || priority > admission.SelectedPrograms.Count)
-            throw new ValidationException($"Priority must be between 1 and {admission.SelectedPrograms.Count}");
-
-        var program = admission.SelectedPrograms.FirstOrDefault(p => p.Id == selectedProgramId)
-                      ?? throw new EntityNotFoundException("SelectedProgram", selectedProgramId);
-
-        if (program.Priority == priority)
+        if (!admission.ChangePriority(selectedProgramId, priority))
             return MapAdmission(admission);
 
-        ShiftPriorities(admission.SelectedPrograms, program.Id, program.Priority, priority);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return MapAdmission(admission);
@@ -464,25 +449,6 @@ public class AdmissionAppService(
         if (actor.Role is ActorRole.HeadManager or ActorRole.Administrator) return;
         if (actor.Role == ActorRole.Manager && admission.AssignedManagerId == actor.UserId) return;
         throw new ForbiddenException("You can only edit admissions assigned to you");
-    }
-
-    private static void ShiftPriorities(ICollection<SelectedProgram> programs, Guid targetId, int oldPriority, int newPriority)
-    {
-        foreach (var item in programs)
-        {
-            if (item.Id == targetId)
-            {
-                item.Priority = newPriority;
-            }
-            else if (oldPriority < newPriority && item.Priority > oldPriority && item.Priority <= newPriority)
-            {
-                item.Priority--;
-            }
-            else if (oldPriority > newPriority && item.Priority >= newPriority && item.Priority < oldPriority)
-            {
-                item.Priority++;
-            }
-        }
     }
 
     private static AdmissionDto MapAdmission(AdmissionApplication admission) => new()

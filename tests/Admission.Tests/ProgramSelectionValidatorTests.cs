@@ -58,7 +58,7 @@ public class ProgramSelectionValidatorTests
         var validator = new ProgramSelectionValidator(client.Object);
         var admission = new AdmissionApplication { EducationDocumentLevelId = document };
         foreach (var level in existing)
-            admission.SelectedPrograms.Add(new SelectedProgram { EducationLevelId = level });
+            admission.AddProgram(new SelectedProgram { ProgramId = Guid.NewGuid(), EducationLevelId = level }, 5);
         var program = new DictionaryProgramDto { Faculty = new(), EducationLevel = new() { Id = next } };
 
         Task Validate() => validator.ValidateProgramAdditionAsync(admission, program, source.Token);
