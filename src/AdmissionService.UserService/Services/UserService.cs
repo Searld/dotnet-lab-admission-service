@@ -140,7 +140,7 @@ public class UserService(
         if (editorRole is "Manager" or "HeadManager" or "Administrator" && user.Role != UserRole.Applicant)
             throw new ForbiddenException("staff have no permission for edit staff's profiles");
 
-        await CanEditProfileAsync(user, editorUserId, editorRole, accessToken, cancellationToken);
+        await EnsureCanEditProfileAsync(user, editorUserId, editorRole, accessToken, cancellationToken);
 
         if (!string.IsNullOrEmpty(request.Email) && request.Email != user.Email)
         {
@@ -223,7 +223,7 @@ public class UserService(
         return refreshToken.Token;
     }
 
-    private async Task CanEditProfileAsync(
+    private async Task EnsureCanEditProfileAsync(
         User user,
         Guid editorUserId,
         string editorRole,
