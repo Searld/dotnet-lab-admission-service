@@ -43,6 +43,7 @@ builder.Services.Configure<AdmissionSettings>(builder.Configuration.GetSection(A
 builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqMessagePublisher>();
 
+builder.Services.AddScoped<AdmissionQueries>();
 builder.Services.AddScoped<IAdmissionService, AdmissionAppService>();
 builder.Services.AddScoped<ProgramSelectionValidator>();
 

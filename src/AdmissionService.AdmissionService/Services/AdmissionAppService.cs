@@ -1,4 +1,3 @@
-using AdmissionService.Shared;
 using AdmissionService.AdmissionService.Abstractions;
 using AdmissionService.AdmissionService.Clients;
 using AdmissionService.AdmissionService.Data;
@@ -6,6 +5,7 @@ using AdmissionService.AdmissionService.DTOs;
 using AdmissionService.AdmissionService.Entities;
 using AdmissionService.AdmissionService.Exceptions;
 using AdmissionService.AdmissionService.Options;
+using AdmissionService.Shared;
 using AdmissionService.Shared.Events;
 using AdmissionService.Shared.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +16,7 @@ namespace AdmissionService.AdmissionService.Services;
 public class AdmissionAppService(
     AdmissionDbContext dbContext,
     IDictionaryApiClient dictionaryApiClient,
-    IUserApiClient userApiClient,
+    AdmissionQueries queries,
     ProgramSelectionValidator programSelectionValidator,
     IMessagePublisher messagePublisher,
     IOptions<AdmissionSettings> admissionSettings) : IAdmissionService
@@ -28,18 +28,18 @@ public class AdmissionAppService(
             .FirstOrDefaultAsync(a => a.ApplicantUserId == applicantUserId, cancellationToken);
 
         if (admission is not null)
-            return MapAdmission(admission);
+            return AdmissionMapper.MapAdmission(admission);
 
         admission = new AdmissionApplication { ApplicantUserId = applicantUserId };
         dbContext.Admissions.Add(admission);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> GetMyAdmissionAsync(Guid applicantUserId, CancellationToken cancellationToken = default)
     {
         var admission = await GetAdmissionByApplicantAsync(applicantUserId, cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> AddProgramAsync(
@@ -74,7 +74,7 @@ public class AdmissionAppService(
 
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> RemoveProgramAsync(
@@ -93,7 +93,7 @@ public class AdmissionAppService(
         admission.RemoveProgram(program);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> UpdateProgramPriorityAsync(
@@ -114,11 +114,11 @@ public class AdmissionAppService(
         AdmissionApplication admission, Guid selectedProgramId, int priority, CancellationToken cancellationToken)
     {
         if (!admission.ChangePriority(selectedProgramId, priority))
-            return MapAdmission(admission);
+            return AdmissionMapper.MapAdmission(admission);
 
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> SetEducationDocumentLevelAsync(
@@ -136,7 +136,7 @@ public class AdmissionAppService(
         admission.EducationDocumentLevelId = request.EducationDocumentLevelId;
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> SetEducationDocumentLevelForApplicantAsync(
@@ -156,88 +156,20 @@ public class AdmissionAppService(
         admission.EducationDocumentLevelId = request.EducationDocumentLevelId;
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
-    public async Task<AdmissionDto> GetAdmissionAsync(
-        Guid admissionId,
-        ActorContext actor,
-        string? accessToken,
-        CancellationToken cancellationToken = default)
-    {
-        var admission = await dbContext.Admissions
-            .AsNoTracking()
-            .Include(a => a.SelectedPrograms)
-            .FirstOrDefaultAsync(a => a.Id == admissionId, cancellationToken)
-            ?? throw new EntityNotFoundException("Admission", admissionId);
+    public Task<AdmissionDto> GetAdmissionAsync(
+        Guid admissionId, ActorContext actor, string? accessToken, CancellationToken cancellationToken = default) =>
+        queries.GetAdmissionAsync(admissionId, actor, cancellationToken);
 
-        EnsureCanView(admission, actor);
-        return MapAdmission(admission);
-    }
+    public Task<AdmissionDto> GetAdmissionByApplicantUserIdAsync(
+        Guid applicantUserId, ActorContext actor, CancellationToken cancellationToken = default) =>
+        queries.GetAdmissionByApplicantUserIdAsync(applicantUserId, actor, cancellationToken);
 
-    public async Task<AdmissionDto> GetAdmissionByApplicantUserIdAsync(
-        Guid applicantUserId,
-        ActorContext actor,
-        CancellationToken cancellationToken = default)
-    {
-        var admission = await GetAdmissionByApplicantAsync(applicantUserId, cancellationToken);
-        EnsureCanView(admission, actor);
-        return MapAdmission(admission);
-    }
-
-    public async Task<AdmissionPagedListDto> GetAdmissionsAsync(
-        ActorContext actor,
-        AdmissionListQuery query,
-        string? accessToken = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (actor.Role is not (ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator))
-            throw new ForbiddenException();
-
-        var baseQuery = BuildAdmissionsQuery(actor, query);
-
-        if (string.IsNullOrWhiteSpace(query.NameSearch) || string.IsNullOrEmpty(accessToken))
-        {
-            var total = await baseQuery.CountAsync(cancellationToken);
-            var items = await baseQuery
-                .Skip((query.Page - 1) * query.Size)
-                .Take(query.Size)
-                .ToListAsync(cancellationToken);
-
-            return new AdmissionPagedListDto
-            {
-                Items = items.Select(MapListItem).ToList(),
-                Pagination = new PageInfoDto { Current = query.Page, Size = query.Size, Count = total }
-            };
-        }
-
-        // Cross-service name search: load all matching IDs, filter by name
-        var allAdmissions = await baseQuery.ToListAsync(cancellationToken);
-        var search = query.NameSearch.Trim().ToLowerInvariant();
-        var filtered = new List<AdmissionApplication>();
-
-        foreach (var admission in allAdmissions)
-        {
-            var profile = await userApiClient.GetUserProfileAsync(admission.ApplicantUserId, accessToken, cancellationToken);
-            if (profile is null) continue;
-
-            var fullName = $"{profile.LastName} {profile.FirstName} {profile.Patronymic}".ToLowerInvariant();
-            if (fullName.Contains(search) || profile.Email.Contains(search, StringComparison.OrdinalIgnoreCase))
-                filtered.Add(admission);
-        }
-
-        var pagedItems = filtered
-            .Skip((query.Page - 1) * query.Size)
-            .Take(query.Size)
-            .Select(MapListItem)
-            .ToList();
-
-        return new AdmissionPagedListDto
-        {
-            Items = pagedItems,
-            Pagination = new PageInfoDto { Current = query.Page, Size = query.Size, Count = filtered.Count }
-        };
-    }
+    public Task<AdmissionPagedListDto> GetAdmissionsAsync(
+        ActorContext actor, AdmissionListQuery query, string? accessToken = null, CancellationToken cancellationToken = default) =>
+        queries.GetAdmissionsAsync(actor, query, accessToken, cancellationToken);
 
     public async Task<AdmissionDto> TakeAdmissionAsync(
         Guid admissionId,
@@ -261,7 +193,7 @@ public class AdmissionAppService(
             new ManagerAssignedToAdmissionEvent(admission.Id, admission.ApplicantUserId, managerId, null, DateTime.UtcNow),
             cancellationToken);
 
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> ReleaseAdmissionAsync(
@@ -280,7 +212,7 @@ public class AdmissionAppService(
 
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> AssignManagerAsync(
@@ -305,7 +237,7 @@ public class AdmissionAppService(
             new ManagerAssignedToAdmissionEvent(admission.Id, admission.ApplicantUserId, managerId, null, DateTime.UtcNow),
             cancellationToken);
 
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> RemoveProgramForAdmissionAsync(
@@ -326,7 +258,7 @@ public class AdmissionAppService(
         admission.RemoveProgram(program);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> UpdateProgramPriorityForAdmissionAsync(
@@ -358,7 +290,7 @@ public class AdmissionAppService(
         EnsureCanEdit(admission, actor);
 
         await ChangeStatusInternalAsync(admission, newStatus, cancellationToken);
-        return MapAdmission(admission);
+        return AdmissionMapper.MapAdmission(admission);
     }
 
     private async Task ChangeStatusInternalAsync(
@@ -384,36 +316,6 @@ public class AdmissionAppService(
             cancellationToken);    
     }
 
-    private IQueryable<AdmissionApplication> BuildAdmissionsQuery(ActorContext actor, AdmissionListQuery query)
-    {
-        var q = dbContext.Admissions
-            .AsNoTracking()
-            .Include(a => a.SelectedPrograms)
-            .AsQueryable();
-
-        if (query.Status is not null && Enum.TryParse<AdmissionStatus>(query.Status, out var status))
-            q = q.Where(a => a.Status == status);
-
-        if (query.UnassignedOnly == true)
-            q = q.Where(a => a.AssignedManagerId == null);
-
-        if (query.AssignedToMeOnly == true && actor.Role == ActorRole.Manager)
-            q = q.Where(a => a.AssignedManagerId == actor.UserId);
-
-        if (query.ProgramId.HasValue)
-            q = q.Where(a => a.SelectedPrograms.Any(p => p.ProgramId == query.ProgramId.Value));
-
-        if (query.FacultyIds is { Count: > 0 })
-            q = q.Where(a => a.SelectedPrograms.Any(p => query.FacultyIds.Contains(p.FacultyId)));
-
-        var sortDesc = !string.Equals(query.SortOrder, "asc", StringComparison.OrdinalIgnoreCase);
-        q = sortDesc
-            ? q.OrderByDescending(a => a.UpdatedAt)
-            : q.OrderBy(a => a.UpdatedAt);
-
-        return q;
-    }
-
     private async Task ValidateEducationLevelExistsAsync(int levelId, CancellationToken cancellationToken)
     {
         var levels = await dictionaryApiClient.GetEducationLevelsAsync(cancellationToken);
@@ -437,59 +339,10 @@ public class AdmissionAppService(
             ?? throw new EntityNotFoundException("Admission", admissionId);
     }
 
-    private static void EnsureCanView(AdmissionApplication admission, ActorContext actor)
-    {
-        if (actor.Role is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator) return;
-        if (actor.Role == ActorRole.Applicant && admission.ApplicantUserId == actor.UserId) return;
-        throw new ForbiddenException();
-    }
-
     private static void EnsureCanEdit(AdmissionApplication admission, ActorContext actor)
     {
         if (actor.Role is ActorRole.HeadManager or ActorRole.Administrator) return;
         if (actor.Role == ActorRole.Manager && admission.AssignedManagerId == actor.UserId) return;
         throw new ForbiddenException("You can only edit admissions assigned to you");
     }
-
-    private static AdmissionDto MapAdmission(AdmissionApplication admission) => new()
-    {
-        Id = admission.Id,
-        ApplicantUserId = admission.ApplicantUserId,
-        Status = admission.Status.ToString(),
-        AssignedManagerId = admission.AssignedManagerId,
-        EducationDocumentLevelId = admission.EducationDocumentLevelId,
-        IsEditable = admission.IsEditable,
-        CreatedAt = admission.CreatedAt,
-        UpdatedAt = admission.UpdatedAt,
-        SelectedPrograms = admission.SelectedPrograms
-            .OrderBy(p => p.Priority)
-            .Select(MapProgram)
-            .ToList()
-    };
-
-    private static AdmissionListItemDto MapListItem(AdmissionApplication admission) => new()
-    {
-        Id = admission.Id,
-        ApplicantUserId = admission.ApplicantUserId,
-        Status = admission.Status.ToString(),
-        AssignedManagerId = admission.AssignedManagerId,
-        UpdatedAt = admission.UpdatedAt,
-        SelectedPrograms = admission.SelectedPrograms
-            .OrderBy(p => p.Priority)
-            .Select(MapProgram)
-            .ToList()
-    };
-
-    private static SelectedProgramDto MapProgram(SelectedProgram program) => new()
-    {
-        Id = program.Id,
-        ProgramId = program.ProgramId,
-        EducationLevelId = program.EducationLevelId,
-        ProgramName = program.ProgramName,
-        ProgramCode = program.ProgramCode,
-        FacultyId = program.FacultyId,
-        FacultyName = program.FacultyName,
-        EducationLevelName = program.EducationLevelName,
-        Priority = program.Priority
-    };
 }
