@@ -20,4 +20,17 @@ public class AdmissionApplication
     }
 
     public bool IsEditable => Status != AdmissionStatus.Closed;
+
+    public void RemoveProgram(SelectedProgram program)
+    {
+        SelectedPrograms.Remove(program);
+        ReorderPriorities();
+    }
+
+    private void ReorderPriorities()
+    {
+        var ordered = SelectedPrograms.OrderBy(p => p.Priority).ToList();
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].Priority = i + 1;
+    }
 }

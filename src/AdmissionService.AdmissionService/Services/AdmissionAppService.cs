@@ -98,8 +98,7 @@ public class AdmissionAppService(
         var program = admission.SelectedPrograms.FirstOrDefault(p => p.Id == selectedProgramId)
                       ?? throw new EntityNotFoundException("SelectedProgram", selectedProgramId);
 
-        admission.SelectedPrograms.Remove(program);
-        ReorderPriorities(admission);
+        admission.RemoveProgram(program);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return MapAdmission(admission);
@@ -333,8 +332,7 @@ public class AdmissionAppService(
         var program = admission.SelectedPrograms.FirstOrDefault(p => p.Id == selectedProgramId)
                       ?? throw new EntityNotFoundException("SelectedProgram", selectedProgramId);
 
-        admission.SelectedPrograms.Remove(program);
-        ReorderPriorities(admission);
+        admission.RemoveProgram(program);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return MapAdmission(admission);
@@ -491,13 +489,6 @@ public class AdmissionAppService(
                 item.Priority++;
             }
         }
-    }
-
-    private static void ReorderPriorities(AdmissionApplication admission)
-    {
-        var ordered = admission.SelectedPrograms.OrderBy(p => p.Priority).ToList();
-        for (var i = 0; i < ordered.Count; i++)
-            ordered[i].Priority = i + 1;
     }
 
     private static AdmissionDto MapAdmission(AdmissionApplication admission) => new()
