@@ -115,16 +115,22 @@ public class AdmissionAppService(
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
 
-        if (request.Priority < 1 || request.Priority > admission.SelectedPrograms.Count)
+        return await ApplyProgramPriorityAsync(admission, selectedProgramId, request.Priority, cancellationToken);
+    }
+
+    private async Task<AdmissionDto> ApplyProgramPriorityAsync(
+        AdmissionApplication admission, Guid selectedProgramId, int priority, CancellationToken cancellationToken)
+    {
+        if (priority < 1 || priority > admission.SelectedPrograms.Count)
             throw new ValidationException($"Priority must be between 1 and {admission.SelectedPrograms.Count}");
 
         var program = admission.SelectedPrograms.FirstOrDefault(p => p.Id == selectedProgramId)
                       ?? throw new EntityNotFoundException("SelectedProgram", selectedProgramId);
 
-        if (program.Priority == request.Priority)
+        if (program.Priority == priority)
             return MapAdmission(admission);
 
-        ShiftPriorities(admission.SelectedPrograms, program.Id, program.Priority, request.Priority);
+        ShiftPriorities(admission.SelectedPrograms, program.Id, program.Priority, priority);
         admission.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return MapAdmission(admission);
@@ -351,19 +357,7 @@ public class AdmissionAppService(
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
 
-        if (request.Priority < 1 || request.Priority > admission.SelectedPrograms.Count)
-            throw new ValidationException($"Priority must be between 1 and {admission.SelectedPrograms.Count}");
-
-        var program = admission.SelectedPrograms.FirstOrDefault(p => p.Id == selectedProgramId)
-                      ?? throw new EntityNotFoundException("SelectedProgram", selectedProgramId);
-
-        if (program.Priority == request.Priority)
-            return MapAdmission(admission);
-
-        ShiftPriorities(admission.SelectedPrograms, program.Id, program.Priority, request.Priority);
-        admission.UpdatedAt = DateTime.UtcNow;
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return MapAdmission(admission);
+        return await ApplyProgramPriorityAsync(admission, selectedProgramId, request.Priority, cancellationToken);
     }
 
     public async Task<AdmissionDto> UpdateStatusAsync(
