@@ -14,27 +14,24 @@ public class AdmissionsController(IAdmissionService admissionService) : Controll
     [HttpGet]
     public async Task<ActionResult<AdmissionPagedListDto>> GetList([FromQuery] AdmissionListQuery query)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
+        var actor = CurrentUser.GetActor(User);
         var token = CurrentUser.GetAccessToken(HttpContext);
-        return Ok(await admissionService.GetAdmissionsAsync(userId, role, query, token, HttpContext.RequestAborted));
+        return Ok(await admissionService.GetAdmissionsAsync(actor, query, token, HttpContext.RequestAborted));
     }
 
     [HttpGet("by-applicant/{applicantUserId:guid}")]
     public async Task<ActionResult<AdmissionDto>> GetByApplicant(Guid applicantUserId)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
-        return Ok(await admissionService.GetAdmissionByApplicantUserIdAsync(applicantUserId, userId, role));
+        var actor = CurrentUser.GetActor(User);
+        return Ok(await admissionService.GetAdmissionByApplicantUserIdAsync(applicantUserId, actor));
     }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<AdmissionDto>> GetById(Guid id)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
+        var actor = CurrentUser.GetActor(User);
         var token = CurrentUser.GetAccessToken(HttpContext);
-        return Ok(await admissionService.GetAdmissionAsync(id, userId, role, token));
+        return Ok(await admissionService.GetAdmissionAsync(id, actor, token));
     }
 
     [HttpPost("{id:guid}/take")]
@@ -65,26 +62,23 @@ public class AdmissionsController(IAdmissionService admissionService) : Controll
         Guid applicantUserId,
         [FromBody] SetEducationDocumentLevelRequest request)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
+        var actor = CurrentUser.GetActor(User);
         return Ok(await admissionService.SetEducationDocumentLevelForApplicantAsync(
-            applicantUserId, userId, role, request));
+            applicantUserId, actor, request));
     }
 
     [HttpPut("{id:guid}/status")]
     public async Task<ActionResult<AdmissionDto>> UpdateStatus(Guid id, [FromBody] UpdateAdmissionStatusRequest request)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
-        return Ok(await admissionService.UpdateStatusAsync(id, userId, role, request));
+        var actor = CurrentUser.GetActor(User);
+        return Ok(await admissionService.UpdateStatusAsync(id, actor, request));
     }
 
     [HttpDelete("{id:guid}/programs/{selectedProgramId:guid}")]
     public async Task<ActionResult<AdmissionDto>> RemoveProgram(Guid id, Guid selectedProgramId)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
-        return Ok(await admissionService.RemoveProgramForAdmissionAsync(id, selectedProgramId, userId, role));
+        var actor = CurrentUser.GetActor(User);
+        return Ok(await admissionService.RemoveProgramForAdmissionAsync(id, selectedProgramId, actor));
     }
 
     [HttpPut("{id:guid}/programs/{selectedProgramId:guid}/priority")]
@@ -93,8 +87,7 @@ public class AdmissionsController(IAdmissionService admissionService) : Controll
         Guid selectedProgramId,
         [FromBody] UpdateProgramPriorityRequest request)
     {
-        var userId = CurrentUser.GetUserId(User);
-        var role = CurrentUser.GetRole(User);
-        return Ok(await admissionService.UpdateProgramPriorityForAdmissionAsync(id, selectedProgramId, userId, role, request));
+        var actor = CurrentUser.GetActor(User);
+        return Ok(await admissionService.UpdateProgramPriorityForAdmissionAsync(id, selectedProgramId, actor, request));
     }
 }

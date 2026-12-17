@@ -150,13 +150,12 @@ public class AdmissionAppService(
 
     public async Task<AdmissionDto> SetEducationDocumentLevelForApplicantAsync(
         Guid applicantUserId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         SetEducationDocumentLevelRequest request,
         CancellationToken cancellationToken = default)
     {
         var admission = await GetAdmissionByApplicantAsync(applicantUserId, cancellationToken);
-        EnsureCanEdit(admission, currentUserId, role);
+        EnsureCanEdit(admission, actor);
         
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
@@ -171,8 +170,7 @@ public class AdmissionAppService(
 
     public async Task<AdmissionDto> GetAdmissionAsync(
         Guid admissionId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         string? accessToken,
         CancellationToken cancellationToken = default)
     {
@@ -182,32 +180,30 @@ public class AdmissionAppService(
             .FirstOrDefaultAsync(a => a.Id == admissionId, cancellationToken)
             ?? throw new EntityNotFoundException("Admission", admissionId);
 
-        EnsureCanView(admission, currentUserId, role);
+        EnsureCanView(admission, actor);
         return MapAdmission(admission);
     }
 
     public async Task<AdmissionDto> GetAdmissionByApplicantUserIdAsync(
         Guid applicantUserId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         CancellationToken cancellationToken = default)
     {
         var admission = await GetAdmissionByApplicantAsync(applicantUserId, cancellationToken);
-        EnsureCanView(admission, currentUserId, role);
+        EnsureCanView(admission, actor);
         return MapAdmission(admission);
     }
 
     public async Task<AdmissionPagedListDto> GetAdmissionsAsync(
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         AdmissionListQuery query,
         string? accessToken = null,
         CancellationToken cancellationToken = default)
     {
-        if (role is not ("Manager" or "HeadManager" or "Administrator"))
+        if (actor.Role is not ("Manager" or "HeadManager" or "Administrator"))
             throw new ForbiddenException();
 
-        var baseQuery = BuildAdmissionsQuery(currentUserId, role, query);
+        var baseQuery = BuildAdmissionsQuery(actor, query);
 
         if (string.IsNullOrWhiteSpace(query.NameSearch) || string.IsNullOrEmpty(accessToken))
         {
@@ -324,12 +320,11 @@ public class AdmissionAppService(
     public async Task<AdmissionDto> RemoveProgramForAdmissionAsync(
         Guid admissionId,
         Guid selectedProgramId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         CancellationToken cancellationToken = default)
     {
         var admission = await GetAdmissionAsync(admissionId, cancellationToken);
-        EnsureCanEdit(admission, currentUserId, role);
+        EnsureCanEdit(admission, actor);
         
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
@@ -347,13 +342,12 @@ public class AdmissionAppService(
     public async Task<AdmissionDto> UpdateProgramPriorityForAdmissionAsync(
         Guid admissionId,
         Guid selectedProgramId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         UpdateProgramPriorityRequest request,
         CancellationToken cancellationToken = default)
     {
         var admission = await GetAdmissionAsync(admissionId, cancellationToken);
-        EnsureCanEdit(admission, currentUserId, role);
+        EnsureCanEdit(admission, actor);
         
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
@@ -375,8 +369,7 @@ public class AdmissionAppService(
 
     public async Task<AdmissionDto> UpdateStatusAsync(
         Guid admissionId,
-        Guid currentUserId,
-        string role,
+        ActorContext actor,
         UpdateAdmissionStatusRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -384,7 +377,7 @@ public class AdmissionAppService(
             throw new ValidationException($"Invalid status: {request.Status}");
 
         var admission = await GetAdmissionAsync(admissionId, cancellationToken);
-        EnsureCanEdit(admission, currentUserId, role);
+        EnsureCanEdit(admission, actor);
 
         await ChangeStatusInternalAsync(admission, newStatus, cancellationToken);
         return MapAdmission(admission);
@@ -413,7 +406,7 @@ public class AdmissionAppService(
             cancellationToken);    
     }
 
-    private IQueryable<AdmissionApplication> BuildAdmissionsQuery(Guid currentUserId, string role, AdmissionListQuery query)
+    private IQueryable<AdmissionApplication> BuildAdmissionsQuery(ActorContext actor, AdmissionListQuery query)
     {
         var q = dbContext.Admissions
             .AsNoTracking()
@@ -426,8 +419,8 @@ public class AdmissionAppService(
         if (query.UnassignedOnly == true)
             q = q.Where(a => a.AssignedManagerId == null);
 
-        if (query.AssignedToMeOnly == true && role == "Manager")
-            q = q.Where(a => a.AssignedManagerId == currentUserId);
+        if (query.AssignedToMeOnly == true && actor.Role == "Manager")
+            q = q.Where(a => a.AssignedManagerId == actor.UserId);
 
         if (query.ProgramId.HasValue)
             q = q.Where(a => a.SelectedPrograms.Any(p => p.ProgramId == query.ProgramId.Value));
@@ -466,17 +459,17 @@ public class AdmissionAppService(
             ?? throw new EntityNotFoundException("Admission", admissionId);
     }
 
-    private static void EnsureCanView(AdmissionApplication admission, Guid userId, string role)
+    private static void EnsureCanView(AdmissionApplication admission, ActorContext actor)
     {
-        if (role is "Manager" or "HeadManager" or "Administrator") return;
-        if (role == "Applicant" && admission.ApplicantUserId == userId) return;
+        if (actor.Role is "Manager" or "HeadManager" or "Administrator") return;
+        if (actor.Role == "Applicant" && admission.ApplicantUserId == actor.UserId) return;
         throw new ForbiddenException();
     }
 
-    private static void EnsureCanEdit(AdmissionApplication admission, Guid userId, string role)
+    private static void EnsureCanEdit(AdmissionApplication admission, ActorContext actor)
     {
-        if (role is "HeadManager" or "Administrator") return;
-        if (role == "Manager" && admission.AssignedManagerId == userId) return;
+        if (actor.Role is "HeadManager" or "Administrator") return;
+        if (actor.Role == "Manager" && admission.AssignedManagerId == actor.UserId) return;
         throw new ForbiddenException("You can only edit admissions assigned to you");
     }
 

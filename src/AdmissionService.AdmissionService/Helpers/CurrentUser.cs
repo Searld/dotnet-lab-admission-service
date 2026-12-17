@@ -1,3 +1,4 @@
+using AdmissionService.AdmissionService.DTOs;
 using System.Security.Claims;
 
 namespace AdmissionService.AdmissionService.Infrastructure;
@@ -12,7 +13,10 @@ public static class CurrentUser
             : throw new UnauthorizedAccessException("Invalid user id in token");
     }
 
-    public static string GetRole(ClaimsPrincipal user) =>
+    public static ActorContext GetActor(ClaimsPrincipal user) =>
+        new(GetUserId(user), GetRole(user));
+
+    private static string GetRole(ClaimsPrincipal user) =>
         user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException("Role not found in token");
 
     public static string? GetAccessToken(HttpContext httpContext)
