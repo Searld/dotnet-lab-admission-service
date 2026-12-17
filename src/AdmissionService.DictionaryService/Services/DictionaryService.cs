@@ -453,39 +453,8 @@ public class DictionaryService(
                 continue;
             }
 
-            var entity = await dbContext.EducationDocumentTypes
-                .Include(d => d.NextEducationLevels)
-                .FirstOrDefaultAsync(d => d.Id == model.Id);
-
-            if (entity is null)
-            {
-                entity = ExternalDictionaryMapper.ToEntity(model);
-                dbContext.EducationDocumentTypes.Add(entity);
-            }
-            else
-            {
-                entity.Name = model.Name;
-                entity.EducationLevelId = model.EducationLevel.Id;
-                entity.UpdatedAt = DateTime.UtcNow;
-                entity.NextEducationLevels.Clear();
-            }
-
-            if (model.NextEducationLevels is not null)
-            {
-                foreach (var nextLevel in model.NextEducationLevels)
-                {
-                    if (!levelSet.Contains(nextLevel.Id))
-                    {
-                        continue;
-                    }
-
-                    var level = await dbContext.EducationLevels.FindAsync(nextLevel.Id);
-                    if (level is not null)
-                    {
-                        entity.NextEducationLevels.Add(level);
-                    }
-                }
-            }
+            var entity = await GetOrCreateDocumentTypeAsync(model);
+            await AddNextLevelsAsync(entity, model, levelSet);
 
             imported++;
         }
@@ -503,6 +472,47 @@ public class DictionaryService(
 
         await dbContext.SaveChangesAsync();
         return imported;
+    }
+
+    private async Task<EducationDocumentType> GetOrCreateDocumentTypeAsync(ExternalEducationDocumentTypeModel model)
+    {
+        var entity = await dbContext.EducationDocumentTypes
+            .Include(d => d.NextEducationLevels)
+            .FirstOrDefaultAsync(d => d.Id == model.Id);
+
+        if (entity is null)
+        {
+            entity = ExternalDictionaryMapper.ToEntity(model);
+            dbContext.EducationDocumentTypes.Add(entity);
+        }
+        else
+        {
+            entity.Name = model.Name;
+            entity.EducationLevelId = model.EducationLevel.Id;
+            entity.UpdatedAt = DateTime.UtcNow;
+            entity.NextEducationLevels.Clear();
+        }
+
+        return entity;
+    }
+
+    private async Task AddNextLevelsAsync(EducationDocumentType entity, ExternalEducationDocumentTypeModel model, HashSet<int> levelSet)
+    {
+        if (model.NextEducationLevels is null) return;
+
+        foreach (var nextLevel in model.NextEducationLevels)
+        {
+            if (!levelSet.Contains(nextLevel.Id))
+            {
+                continue;
+            }
+
+            var level = await dbContext.EducationLevels.FindAsync(nextLevel.Id);
+            if (level is not null)
+            {
+                entity.NextEducationLevels.Add(level);
+            }
+        }
     }
 
     private void InvalidateCache(string importType)
