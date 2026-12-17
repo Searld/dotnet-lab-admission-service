@@ -57,6 +57,14 @@ public class DictionaryService(
             return cached;
         }
 
+        var query = FilterPrograms(options);
+        var result = await LoadProgramPageAsync(query, options);
+        cache.Set(cacheKey, result, CacheDuration);
+        return result;
+    }
+
+    private IQueryable<EducationProgram> FilterPrograms(ProgramQuery options)
+    {
         var query = dbContext.Programs.AsNoTracking().AsQueryable();
 
         if (options.FacultyId.HasValue)
@@ -87,6 +95,12 @@ public class DictionaryService(
                 (p.Code != null && p.Code.ToLower().Contains(term)));
         }
 
+        return query;
+    }
+
+    private static async Task<ProgramPagedListDto> LoadProgramPageAsync(
+        IQueryable<EducationProgram> query, ProgramQuery options)
+    {
         var totalCount = await query.CountAsync();
 
         var programs = await query
@@ -112,14 +126,11 @@ public class DictionaryService(
             })
             .ToListAsync();
 
-        var result = new ProgramPagedListDto
+        return new ProgramPagedListDto
         {
             Programs = programs,
             Pagination = new PageInfoDto { Current = options.Page, Size = options.Size, Count = totalCount }
         };
-
-        cache.Set(cacheKey, result, CacheDuration);
-        return result;
     }
 
     public async Task<ProgramDto?> GetProgramByIdAsync(Guid programId)
