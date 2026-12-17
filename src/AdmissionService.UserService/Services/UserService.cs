@@ -100,8 +100,7 @@ public class UserService(
         if (user == null || !user.IsActive)
             throw new UnauthorizedException("User not found or inactive");
 
-        refreshToken.RevokedAt = DateTime.UtcNow;
-        refreshToken.RevokeReason = "Token refreshed";
+        refreshToken.Revoke(DateTime.UtcNow, "Token refreshed");
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return new AuthResponse
@@ -221,8 +220,7 @@ public class UserService(
 
         if (token is null) return;
 
-        token.RevokedAt = DateTime.UtcNow;
-        token.RevokeReason = reason;
+        token.Revoke(DateTime.UtcNow, reason);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

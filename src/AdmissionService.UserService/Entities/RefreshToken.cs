@@ -12,9 +12,9 @@ public class RefreshToken
     
     public DateTime CreatedAt { get; set; }
     
-    public DateTime? RevokedAt { get; set; }
+    public DateTime? RevokedAt { get; private set; }
     
-    public string? RevokeReason { get; set; }
+    public string? RevokeReason { get; private set; }
     
     public bool IsRevoked => RevokedAt.HasValue;
     
@@ -24,6 +24,12 @@ public class RefreshToken
     
     public User? User { get; set; }
     
+    public void Revoke(DateTime revokedAt, string reason)
+    {
+        RevokedAt = revokedAt;
+        RevokeReason = reason;
+    }
+
     public RefreshToken()
     {
         Id = Guid.NewGuid();
