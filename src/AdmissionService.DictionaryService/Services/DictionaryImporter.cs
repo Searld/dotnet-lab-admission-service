@@ -258,7 +258,7 @@ public class DictionaryImporter(
                 continue;
             }
 
-            var entity = await GetOrCreateDocumentTypeAsync(model);
+            var entity = await CreateOrUpdateDocumentTypeAsync(model);
             await AddNextLevelsAsync(entity, model, levelSet);
 
             imported++;
@@ -279,7 +279,7 @@ public class DictionaryImporter(
         return imported;
     }
 
-    private async Task<EducationDocumentType> GetOrCreateDocumentTypeAsync(ExternalEducationDocumentTypeModel model)
+    private async Task<EducationDocumentType> CreateOrUpdateDocumentTypeAsync(ExternalEducationDocumentTypeModel model)
     {
         var entity = await dbContext.EducationDocumentTypes
             .Include(d => d.NextEducationLevels)
