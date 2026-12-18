@@ -6,6 +6,8 @@ namespace AdmissionService.AdmissionService.Services;
 
 public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
 {
+    private const int MaxDistinctEducationLevels = 2;
+
     public async Task ValidateProgramAdditionAsync(
         AdmissionApplication admission,
         DictionaryProgramDto newProgram,
@@ -31,7 +33,7 @@ public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
     private static void EnsureCompatibleLevels(
         List<int> levelIds, List<DictionaryDocumentTypeDto> documentTypes)
     {
-        if (levelIds.Count > 2 ||
+        if (levelIds.Count > MaxDistinctEducationLevels ||
             (!IsSameOrAllowedNextLevel(levelIds[0], levelIds[1], documentTypes) &&
              !IsSameOrAllowedNextLevel(levelIds[1], levelIds[0], documentTypes)))
         {
