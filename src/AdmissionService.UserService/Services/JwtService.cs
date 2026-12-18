@@ -12,6 +12,8 @@ namespace AdmissionService.UserService.Services;
 
 public class JwtService(IOptions<JwtSettings> jwtSettings) : IJwtService
 {
+    private const int RefreshTokenSizeBytes = 64;
+
     private readonly JwtSettings _settings = jwtSettings.Value;
 
     public string GenerateAccessToken(User user)
@@ -43,7 +45,7 @@ public class JwtService(IOptions<JwtSettings> jwtSettings) : IJwtService
 
     public string GenerateRefreshToken()
     {
-        var randomBytes = new byte[64];
+        var randomBytes = new byte[RefreshTokenSizeBytes];
         using var rng = RandomNumberGenerator.Create();
         rng.GetBytes(randomBytes);
         return Convert.ToBase64String(randomBytes);
