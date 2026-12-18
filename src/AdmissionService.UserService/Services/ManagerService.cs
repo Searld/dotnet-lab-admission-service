@@ -32,8 +32,7 @@ public class ManagerService(
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             FirstName = request.FirstName,
             LastName = request.LastName,
-            Role = role,
-            IsActive = true
+            Role = role
         };
 
         dbContext.Users.Add(manager);
@@ -127,8 +126,7 @@ public class ManagerService(
         var manager = await FindManagerAsync(managerId, cancellationToken, track: true)
                       ?? throw new EntityNotFoundException("Manager", managerId);
 
-        manager.IsActive = false;
-        manager.UpdatedAt = DateTime.UtcNow;
+        manager.Deactivate();
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

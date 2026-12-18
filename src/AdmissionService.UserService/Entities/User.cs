@@ -30,7 +30,13 @@ public class User
     
     public DateTime UpdatedAt { get; set; }
     
-    public bool IsActive { get; set; } = true;
+    public bool IsActive { get; private set; } = true;
+
+    public void Deactivate()
+    {
+        IsActive = false;
+        UpdatedAt = DateTime.UtcNow;
+    }
 
     public User()
     {

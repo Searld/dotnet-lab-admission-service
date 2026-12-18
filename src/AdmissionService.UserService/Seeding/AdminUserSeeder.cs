@@ -30,8 +30,7 @@ public class AdminUserSeeder(
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
             FirstName = "System",
             LastName = "Administrator",
-            Role = UserRole.Administrator,
-            IsActive = true
+            Role = UserRole.Administrator
         });
 
         await db.SaveChangesAsync(cancellationToken);
