@@ -12,5 +12,5 @@ public interface IManagerService
 
     Task<ManagerDto> UpdateManagerAsync(Guid managerId, UpdateManagerRequest request, CancellationToken cancellationToken = default);
 
-    Task DeleteManagerAsync(Guid managerId, CancellationToken cancellationToken = default);
+    Task DeactivateManagerAsync(Guid managerId, CancellationToken cancellationToken = default);
 }

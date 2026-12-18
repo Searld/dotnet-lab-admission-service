@@ -43,7 +43,7 @@ public class ManagerController(IManagerService managerService) : ControllerBase
     [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteManager(Guid id)
     {
-        await managerService.DeleteManagerAsync(id, HttpContext.RequestAborted);
+        await managerService.DeactivateManagerAsync(id, HttpContext.RequestAborted);
         return NoContent();
     }
 }

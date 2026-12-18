@@ -122,7 +122,7 @@ public class ManagerService(
         };
     }
 
-    public async Task DeleteManagerAsync(Guid managerId, CancellationToken cancellationToken = default)
+    public async Task DeactivateManagerAsync(Guid managerId, CancellationToken cancellationToken = default)
     {
         var manager = await FindManagerAsync(managerId, cancellationToken, track: true)
                       ?? throw new EntityNotFoundException("Manager", managerId);
