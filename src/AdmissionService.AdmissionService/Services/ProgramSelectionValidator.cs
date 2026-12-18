@@ -32,8 +32,8 @@ public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
         List<int> levelIds, List<DictionaryDocumentTypeDto> documentTypes)
     {
         if (levelIds.Count > 2 ||
-            (!IsNextLevel(levelIds[0], levelIds[1], documentTypes) &&
-             !IsNextLevel(levelIds[1], levelIds[0], documentTypes)))
+            (!IsSameOrAllowedNextLevel(levelIds[0], levelIds[1], documentTypes) &&
+             !IsSameOrAllowedNextLevel(levelIds[1], levelIds[0], documentTypes)))
         {
             throw new ValidationException("Selected programs must belong to compatible education levels");
         }
@@ -43,13 +43,13 @@ public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
         int? documentLevel, int targetLevel, List<DictionaryDocumentTypeDto> documentTypes)
     {
         if (documentLevel.HasValue &&
-            !IsNextLevel(documentLevel.Value, targetLevel, documentTypes))
+            !IsSameOrAllowedNextLevel(documentLevel.Value, targetLevel, documentTypes))
         {
             throw new ValidationException("Program education level must match the education document level or be an allowed next level");
         }
     }
 
-    private static bool IsNextLevel(int fromId, int toId, List<DictionaryDocumentTypeDto> documentTypes)
+    private static bool IsSameOrAllowedNextLevel(int fromId, int toId, List<DictionaryDocumentTypeDto> documentTypes)
     {
         if (fromId == toId) return true;
 
