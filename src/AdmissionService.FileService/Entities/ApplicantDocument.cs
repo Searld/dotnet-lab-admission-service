@@ -8,7 +8,19 @@ public abstract class ApplicantDocument
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    public DocumentScan? Scan { get; set; }
+    public DocumentScan? Scan { get; private set; }
+
+    public void AttachScan(DocumentScan scan)
+    {
+        Scan = scan;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void RemoveScan()
+    {
+        Scan = null;
+        UpdatedAt = DateTime.UtcNow;
+    }
 
     protected ApplicantDocument()
     {

@@ -195,9 +195,8 @@ public class DocumentAppService(
             SizeBytes = file.Length
         };
 
-        document.Scan = scan;
+        document.AttachScan(scan);
         dbContext.Scans.Add(scan);
-        document.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return MapScan(scan);
@@ -218,8 +217,7 @@ public class DocumentAppService(
 
         await fileStorage.DeleteAsync(document.Scan.StorageKey, cancellationToken);
         dbContext.Scans.Remove(document.Scan);
-        document.Scan = null;
-        document.UpdatedAt = DateTime.UtcNow;
+        document.RemoveScan();
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
