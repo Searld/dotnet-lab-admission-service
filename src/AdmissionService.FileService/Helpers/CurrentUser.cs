@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using System.Security.Claims;
 
 namespace AdmissionService.FileService.Infrastructure;
@@ -12,6 +13,6 @@ public static class CurrentUser
             : throw new UnauthorizedAccessException();
     }
 
-    public static string GetRole(ClaimsPrincipal user) =>
-        user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException();
+    public static ActorRole GetRole(ClaimsPrincipal user) =>
+        ActorRoles.FromClaim(user.FindFirstValue(ClaimTypes.Role) ?? throw new UnauthorizedAccessException());
 }

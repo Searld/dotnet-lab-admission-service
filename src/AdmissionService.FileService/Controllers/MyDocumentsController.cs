@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.FileService.Abstractions;
 using AdmissionService.FileService.DTOs;
 using AdmissionService.FileService.Infrastructure;
@@ -72,6 +73,6 @@ public class MyDocumentsController(IDocumentService documentService) : Controlle
     private DocumentContext Ctx()
     {
         var userId = CurrentUser.GetUserId(User);
-        return new DocumentContext(userId, userId, "Applicant");
+        return new DocumentContext(userId, userId, ActorRole.Applicant);
     }
 }

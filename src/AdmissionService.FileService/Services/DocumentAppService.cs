@@ -1,3 +1,4 @@
+using AdmissionService.Shared;
 using AdmissionService.FileService.Abstractions;
 using AdmissionService.FileService.Data;
 using AdmissionService.FileService.DTOs;
@@ -145,7 +146,7 @@ public class DocumentAppService(
 
     private static void EnsureCanAccess(DocumentContext ctx)
     {
-        if (ctx.Role == "Applicant" && ctx.ApplicantUserId != ctx.CurrentUserId)
+        if (ctx.Role == ActorRole.Applicant && ctx.ApplicantUserId != ctx.CurrentUserId)
             throw new ForbiddenException();
     }
 

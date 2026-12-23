@@ -1,6 +1,8 @@
+using AdmissionService.Shared;
+
 namespace AdmissionService.FileService.DTOs;
 
-public record DocumentContext(Guid ApplicantUserId, Guid CurrentUserId, string Role);
+public record DocumentContext(Guid ApplicantUserId, Guid CurrentUserId, ActorRole Role);
 
 public class PassportDocumentDto
 {
