@@ -109,21 +109,7 @@ public class UserService(
             .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken)
             ?? throw new EntityNotFoundException("User", userId);
 
-        return new UserProfileDto
-        {
-            Id = user.Id,
-            Email = user.Email,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Patronymic = user.Patronymic,
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            BirthDate = user.BirthDate,
-            Gender = user.Gender,
-            Citizenship = user.Citizenship,
-            Role = user.Role.ToString(),
-            CreatedAt = user.CreatedAt,
-            UpdatedAt = user.UpdatedAt
-        };
+        return MapProfile(user);
     }
 
     public async Task<UserProfileDto> UpdateProfileAsync(
@@ -143,9 +129,18 @@ public class UserService(
 
         await EnsureCanEditProfileAsync(user, editorUserId, editorRole, accessToken, cancellationToken);
 
+        await ChangeEmailIfRequestedAsync(user, request, editorUserId, cancellationToken);
+        ApplyProfileChanges(user, request);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return MapProfile(user);
+    }
+
+    private async Task ChangeEmailIfRequestedAsync(
+        User user, UpdateProfileRequest request, Guid editorUserId, CancellationToken cancellationToken)
+    {
         if (!string.IsNullOrEmpty(request.Email) && request.Email != user.Email)
         {
-            if (user.Role != UserRole.Applicant && editorUserId != userId)
+            if (user.Role != UserRole.Applicant && editorUserId != user.Id)
                 throw new ForbiddenException("Only the account owner can change login email");
 
             if (await dbContext.Users.AnyAsync(u => u.Email == request.Email, cancellationToken))
@@ -153,7 +148,10 @@ public class UserService(
 
             user.Email = request.Email;
         }
+    }
 
+    private static void ApplyProfileChanges(User user, UpdateProfileRequest request)
+    {
         if (!string.IsNullOrEmpty(request.FirstName)) user.FirstName = request.FirstName;
         if (!string.IsNullOrEmpty(request.LastName)) user.LastName = request.LastName;
         if (request.Patronymic is not null) user.Patronymic = request.Patronymic;
@@ -163,24 +161,23 @@ public class UserService(
         if (!string.IsNullOrEmpty(request.Citizenship)) user.Citizenship = request.Citizenship;
 
         user.UpdatedAt = DateTime.UtcNow;
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return new UserProfileDto
-        {
-            Id = user.Id,
-            Email = user.Email,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Patronymic = user.Patronymic,
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            BirthDate = user.BirthDate,
-            Gender = user.Gender,
-            Citizenship = user.Citizenship,
-            Role = user.Role.ToString(),
-            CreatedAt = user.CreatedAt,
-            UpdatedAt = user.UpdatedAt
-        };
     }
+
+    private static UserProfileDto MapProfile(User user) => new()
+    {
+        Id = user.Id,
+        Email = user.Email,
+        FirstName = user.FirstName,
+        LastName = user.LastName,
+        Patronymic = user.Patronymic,
+        PhoneNumber = user.PhoneNumber ?? string.Empty,
+        BirthDate = user.BirthDate,
+        Gender = user.Gender,
+        Citizenship = user.Citizenship,
+        Role = user.Role.ToString(),
+        CreatedAt = user.CreatedAt,
+        UpdatedAt = user.UpdatedAt
+    };
 
     public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default)
     {
