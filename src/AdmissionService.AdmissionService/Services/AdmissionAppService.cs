@@ -203,14 +203,7 @@ public class AdmissionAppService(
     {
         var admission = await GetAdmissionAsync(admissionId, cancellationToken);
 
-        if (admission.AssignedManagerId != managerId)
-            throw new ForbiddenException("You can only release admissions assigned to you");
-
-        admission.AssignedManagerId = null;
-        if (admission.Status == AdmissionStatus.UnderReview)
-            admission.Status = AdmissionStatus.Created;
-
-        admission.UpdatedAt = DateTime.UtcNow;
+        admission.ReleaseManager(managerId);
         await dbContext.SaveChangesAsync(cancellationToken);
         return AdmissionMapper.MapAdmission(admission);
     }

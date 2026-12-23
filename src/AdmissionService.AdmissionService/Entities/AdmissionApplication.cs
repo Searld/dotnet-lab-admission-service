@@ -24,6 +24,18 @@ public class AdmissionApplication
 
     public bool IsEditable => Status != AdmissionStatus.Closed;
 
+    public void ReleaseManager(Guid managerId)
+    {
+        if (AssignedManagerId != managerId)
+            throw new ForbiddenException("You can only release admissions assigned to you");
+
+        AssignedManagerId = null;
+        if (Status == AdmissionStatus.UnderReview)
+            Status = AdmissionStatus.Created;
+
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void RemoveProgram(SelectedProgram program)
     {
         _selectedPrograms.Remove(program);
