@@ -50,20 +50,27 @@ public class AdmissionQueries(AdmissionDbContext dbContext, IUserApiClient userA
         var baseQuery = BuildAdmissionsQuery(actor, query);
 
         if (string.IsNullOrWhiteSpace(query.NameSearch) || string.IsNullOrEmpty(accessToken))
-        {
-            var total = await baseQuery.CountAsync(cancellationToken);
-            var items = await baseQuery
-                .Skip((query.Page - 1) * query.Size)
-                .Take(query.Size)
-                .ToListAsync(cancellationToken);
+            return await LoadPageAsync(baseQuery, query, cancellationToken);
 
-            return new AdmissionPagedListDto
-            {
-                Items = items.Select(AdmissionMapper.MapListItem).ToList(),
-                Pagination = new PageInfoDto { Current = query.Page, Size = query.Size, Count = total }
-            };
-        }
+        return await SearchByProfileAsync(baseQuery, query, accessToken, cancellationToken);
+    }
 
+    private static async Task<AdmissionPagedListDto> LoadPageAsync(
+        IQueryable<AdmissionApplication> baseQuery, AdmissionListQuery query, CancellationToken cancellationToken)
+    {
+        var total = await baseQuery.CountAsync(cancellationToken);
+        var items = await baseQuery
+            .Skip((query.Page - 1) * query.Size)
+            .Take(query.Size)
+            .ToListAsync(cancellationToken);
+
+        return BuildPage(query, items.Select(AdmissionMapper.MapListItem).ToList(), total);
+    }
+
+    private async Task<AdmissionPagedListDto> SearchByProfileAsync(
+        IQueryable<AdmissionApplication> baseQuery, AdmissionListQuery query,
+        string accessToken, CancellationToken cancellationToken)
+    {
         var allAdmissions = await baseQuery.ToListAsync(cancellationToken);
         var search = query.NameSearch.Trim().ToLowerInvariant();
         var filtered = new List<AdmissionApplication>();
@@ -84,12 +91,15 @@ public class AdmissionQueries(AdmissionDbContext dbContext, IUserApiClient userA
             .Select(AdmissionMapper.MapListItem)
             .ToList();
 
-        return new AdmissionPagedListDto
-        {
-            Items = pagedItems,
-            Pagination = new PageInfoDto { Current = query.Page, Size = query.Size, Count = filtered.Count }
-        };
+        return BuildPage(query, pagedItems, filtered.Count);
     }
+
+    private static AdmissionPagedListDto BuildPage(
+        AdmissionListQuery query, List<AdmissionListItemDto> items, int total) => new()
+    {
+        Items = items,
+        Pagination = new PageInfoDto { Current = query.Page, Size = query.Size, Count = total }
+    };
 
     private IQueryable<AdmissionApplication> BuildAdmissionsQuery(ActorContext actor, AdmissionListQuery query)
     {
