@@ -191,13 +191,7 @@ public class DictionaryImporter(
             }
             else
             {
-                existing.Name = program.Name;
-                existing.Code = program.Code;
-                existing.Language = program.Language;
-                existing.EducationForm = program.EducationForm;
-                existing.FacultyId = program.FacultyId;
-                existing.EducationLevelId = program.EducationLevelId;
-                existing.UpdatedAt = DateTime.UtcNow;
+                existing.UpdateFrom(program);
             }
 
             imported++;

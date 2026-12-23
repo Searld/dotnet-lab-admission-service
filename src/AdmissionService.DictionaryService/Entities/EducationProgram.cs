@@ -30,4 +30,15 @@ public class EducationProgram
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void UpdateFrom(EducationProgram source)
+    {
+        Name = source.Name;
+        Code = source.Code;
+        Language = source.Language;
+        EducationForm = source.EducationForm;
+        FacultyId = source.FacultyId;
+        EducationLevelId = source.EducationLevelId;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }
