@@ -40,6 +40,7 @@ builder.Services.AddDbContext<FileServiceDbContext>(options =>
 
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
+builder.Services.AddScoped<DocumentScanService>();
 builder.Services.AddScoped<IDocumentService, DocumentAppService>();
 
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
