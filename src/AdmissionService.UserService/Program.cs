@@ -87,6 +87,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IProfileService, AdmissionService.UserService.Services.ProfileService>();
 builder.Services.AddScoped<IUserService, AdmissionService.UserService.Services.UserService>();
 builder.Services.AddScoped<IManagerService, AdmissionService.UserService.Services.ManagerService>();
 builder.Services.AddControllers();

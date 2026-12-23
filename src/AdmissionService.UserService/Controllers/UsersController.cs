@@ -9,12 +9,12 @@ namespace AdmissionService.UserService.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = "Manager,HeadManager,Administrator")]
-public class UsersController(IUserService userService) : ControllerBase
+public class UsersController(IProfileService profileService) : ControllerBase
 {
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<UserProfileDto>> GetUser(Guid id)
     {
-        return Ok(await userService.GetUserProfileAsync(id, HttpContext.RequestAborted));
+        return Ok(await profileService.GetUserProfileAsync(id, HttpContext.RequestAborted));
     }
 
     [HttpPut("{id:guid}")]
@@ -24,6 +24,6 @@ public class UsersController(IUserService userService) : ControllerBase
         var role = CurrentUser.GetRole(User);
         var token = CurrentUser.GetAccessToken(HttpContext);
 
-        return Ok(await userService.UpdateProfileAsync(id, request, editorId, role, token, HttpContext.RequestAborted));
+        return Ok(await profileService.UpdateProfileAsync(id, request, editorId, role, token, HttpContext.RequestAborted));
     }
 }

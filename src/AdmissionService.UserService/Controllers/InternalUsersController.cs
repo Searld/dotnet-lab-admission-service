@@ -9,7 +9,7 @@ namespace AdmissionService.UserService.Controllers;
 [ApiController]
 [Route("api/internal/users")]
 public class InternalUsersController(
-    IUserService userService,
+    IProfileService profileService,
     IOptions<InternalApiOptions> internalApiOptions) : ControllerBase
 {
     [HttpGet("{id:guid}")]
@@ -20,6 +20,6 @@ public class InternalUsersController(
         if (string.IsNullOrWhiteSpace(apiKey) || apiKey != internalApiOptions.Value.ApiKey)
             return Unauthorized();
 
-        return Ok(await userService.GetUserProfileAsync(id, HttpContext.RequestAborted));
+        return Ok(await profileService.GetUserProfileAsync(id, HttpContext.RequestAborted));
     }
 }
