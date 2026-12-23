@@ -1,4 +1,3 @@
-using AdmissionService.Shared;
 using AdmissionService.UserService.DTOs;
 
 namespace AdmissionService.UserService.Abstractions;
@@ -10,8 +9,7 @@ public interface IProfileService
     Task<UserProfileDto> UpdateProfileAsync(
         Guid userId,
         UpdateProfileRequest request,
-        Guid editorUserId,
-        ActorRole editorRole,
+        EditorContext editor,
         string? accessToken = null,
         CancellationToken cancellationToken = default);
 }

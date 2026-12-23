@@ -25,6 +25,6 @@ public class ProfileController(IProfileService profileService) : ControllerBase
         var role = CurrentUser.GetRole(User);
         var token = CurrentUser.GetAccessToken(HttpContext);
 
-        return Ok(await profileService.UpdateProfileAsync(userId, request, userId, role, token, HttpContext.RequestAborted));
+        return Ok(await profileService.UpdateProfileAsync(userId, request, new EditorContext(userId, role), token, HttpContext.RequestAborted));
     }
 }

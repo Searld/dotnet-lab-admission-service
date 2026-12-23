@@ -27,8 +27,7 @@ public class ProfileService(
     public async Task<UserProfileDto> UpdateProfileAsync(
         Guid userId,
         UpdateProfileRequest request,
-        Guid editorUserId,
-        ActorRole editorRole,
+        EditorContext editor,
         string? accessToken = null,
         CancellationToken cancellationToken = default)
     {
@@ -36,12 +35,12 @@ public class ProfileService(
             .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken)
             ?? throw new EntityNotFoundException("User", userId);
 
-        if (editorRole is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator && user.Role != UserRole.Applicant)
+        if (editor.Role is ActorRole.Manager or ActorRole.HeadManager or ActorRole.Administrator && user.Role != UserRole.Applicant)
             throw new ForbiddenException("staff have no permission for edit staff's profiles");
 
-        await EnsureCanEditProfileAsync(user, editorUserId, editorRole, accessToken, cancellationToken);
+        await EnsureCanEditProfileAsync(user, editor, accessToken, cancellationToken);
 
-        await ChangeEmailIfRequestedAsync(user, request, editorUserId, cancellationToken);
+        await ChangeEmailIfRequestedAsync(user, request, editor.UserId, cancellationToken);
         ApplyProfileChanges(user, request);
         await dbContext.SaveChangesAsync(cancellationToken);
         return MapProfile(user);
@@ -93,30 +92,29 @@ public class ProfileService(
 
     private async Task EnsureCanEditProfileAsync(
         User user,
-        Guid editorUserId,
-        ActorRole editorRole,
+        EditorContext editor,
         string? accessToken,
         CancellationToken cancellationToken)
     {
         if (user.Role != UserRole.Applicant)
             throw new ForbiddenException();
 
-        var isOwner = editorUserId == user.Id;
-        var canEditOthers = editorRole is ActorRole.Administrator or ActorRole.HeadManager;
+        var isOwner = editor.UserId == user.Id;
+        var canEditOthers = editor.Role is ActorRole.Administrator or ActorRole.HeadManager;
         if (!isOwner && !canEditOthers)
             throw new ForbiddenException();
 
         if (string.IsNullOrEmpty(accessToken))
             throw new ForbiddenException("Access token is required");
 
-        var admission = await LoadAdmissionForEditorAsync(user.Id, editorRole, accessToken, cancellationToken);
+        var admission = await LoadAdmissionForEditorAsync(user.Id, editor.Role, accessToken, cancellationToken);
         if (admission is null)
             throw new ForbiddenException("Admission not found for applicant");
 
         if (!admission.IsEditable)
             throw new ForbiddenException("Admission is closed for editing");
 
-        if (editorRole == ActorRole.Manager && admission.AssignedManagerId != editorUserId)
+        if (editor.Role == ActorRole.Manager && admission.AssignedManagerId != editor.UserId)
             throw new ForbiddenException("You can only edit applicants assigned to you");
     }
 
