@@ -34,12 +34,15 @@ public class ProgramSelectionValidator(IDictionaryApiClient dictionaryApiClient)
         List<int> levelIds, List<DictionaryDocumentTypeDto> documentTypes)
     {
         if (levelIds.Count > MaxDistinctEducationLevels ||
-            (!IsSameOrAllowedNextLevel(levelIds[0], levelIds[1], documentTypes) &&
-             !IsSameOrAllowedNextLevel(levelIds[1], levelIds[0], documentTypes)))
+            !AreLevelsCompatible(levelIds[0], levelIds[1], documentTypes))
         {
             throw new ValidationException("Selected programs must belong to compatible education levels");
         }
     }
+
+    private static bool AreLevelsCompatible(int first, int second, List<DictionaryDocumentTypeDto> documentTypes) =>
+        IsSameOrAllowedNextLevel(first, second, documentTypes) ||
+        IsSameOrAllowedNextLevel(second, first, documentTypes);
 
     private static void EnsureDocumentAllowsProgram(
         int? documentLevel, int targetLevel, List<DictionaryDocumentTypeDto> documentTypes)
