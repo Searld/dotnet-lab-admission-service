@@ -1,3 +1,4 @@
+using AdmissionService.FileService.Entities;
 using AdmissionService.Shared;
 
 namespace AdmissionService.FileService.DTOs;
@@ -44,6 +45,15 @@ public class UpsertPassportRequest
     public string IssuedBy { get; set; } = null!;
     public DateTime IssueDate { get; set; }
     public string? DepartmentCode { get; set; }
+
+    public PassportDetails ToDetails() => new()
+    {
+        Series = Series,
+        Number = Number,
+        IssuedBy = IssuedBy,
+        IssueDate = IssueDate,
+        DepartmentCode = DepartmentCode
+    };
 }
 
 public class UpsertEducationDocumentRequest

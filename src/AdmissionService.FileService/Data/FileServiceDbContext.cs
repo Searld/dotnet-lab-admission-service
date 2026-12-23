@@ -23,12 +23,13 @@ public class FileServiceDbContext(DbContextOptions<FileServiceDbContext> options
                 .HasValue<EducationDocument>("Education");
         });
 
-        modelBuilder.Entity<PassportDocument>(entity =>
+        modelBuilder.Entity<PassportDocument>().ComplexProperty(d => d.Details, details =>
         {
-            entity.Property(e => e.Series).HasMaxLength(20);
-            entity.Property(e => e.Number).HasMaxLength(20);
-            entity.Property(e => e.IssuedBy).HasMaxLength(512);
-            entity.Property(e => e.DepartmentCode).HasMaxLength(20);
+            details.Property(p => p.Series).HasColumnName("Series").HasMaxLength(20);
+            details.Property(p => p.Number).HasColumnName("Number").HasMaxLength(20);
+            details.Property(p => p.IssuedBy).HasColumnName("IssuedBy").HasMaxLength(512);
+            details.Property(p => p.IssueDate).HasColumnName("IssueDate");
+            details.Property(p => p.DepartmentCode).HasColumnName("DepartmentCode").HasMaxLength(20);
         });
 
         modelBuilder.Entity<EducationDocument>(entity =>

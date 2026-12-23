@@ -32,11 +32,7 @@ public abstract class ApplicantDocument
 
 public class PassportDocument : ApplicantDocument
 {
-    public string Series { get; set; } = string.Empty;
-    public string Number { get; set; } = string.Empty;
-    public string IssuedBy { get; set; } = string.Empty;
-    public DateTime IssueDate { get; set; }
-    public string? DepartmentCode { get; set; }
+    public PassportDetails Details { get; set; } = new();
 
     public PassportDocument()
     {

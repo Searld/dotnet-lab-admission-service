@@ -38,11 +38,7 @@ public class DocumentAppService(
             dbContext.Documents.Add(document);
         }
 
-        document.Series = request.Series;
-        document.Number = request.Number;
-        document.IssuedBy = request.IssuedBy;
-        document.IssueDate = request.IssueDate;
-        document.DepartmentCode = request.DepartmentCode;
+        document.Details = request.ToDetails();
         document.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -169,11 +165,11 @@ public class DocumentAppService(
     private static PassportDocumentDto MapPassport(PassportDocument d) => new()
     {
         Id = d.Id,
-        Series = d.Series,
-        Number = d.Number,
-        IssuedBy = d.IssuedBy,
-        IssueDate = d.IssueDate,
-        DepartmentCode = d.DepartmentCode,
+        Series = d.Details.Series,
+        Number = d.Details.Number,
+        IssuedBy = d.Details.IssuedBy,
+        IssueDate = d.Details.IssueDate,
+        DepartmentCode = d.Details.DepartmentCode,
         Scan = d.Scan is null ? null : DocumentScanService.MapScan(d.Scan),
         UpdatedAt = d.UpdatedAt
     };
