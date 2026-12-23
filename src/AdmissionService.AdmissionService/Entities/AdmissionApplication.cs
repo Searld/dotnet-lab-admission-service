@@ -24,6 +24,18 @@ public class AdmissionApplication
 
     public bool IsEditable => Status != AdmissionStatus.Closed;
 
+    public void AssignManager(Guid managerId)
+    {
+        if (AssignedManagerId is not null)
+            throw new ConflictException("Admission already has an assigned manager");
+
+        AssignedManagerId = managerId;
+        if (Status == AdmissionStatus.Created)
+            Status = AdmissionStatus.UnderReview;
+
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void ReleaseManager(Guid managerId)
     {
         if (AssignedManagerId != managerId)

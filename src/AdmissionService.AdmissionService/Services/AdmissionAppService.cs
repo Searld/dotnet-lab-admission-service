@@ -215,14 +215,7 @@ public class AdmissionAppService(
     {
         var admission = await GetAdmissionAsync(admissionId, cancellationToken);
 
-        if (admission.AssignedManagerId is not null)
-            throw new ConflictException("Admission already has an assigned manager");
-
-        admission.AssignedManagerId = managerId;
-        if (admission.Status == AdmissionStatus.Created)
-            admission.Status = AdmissionStatus.UnderReview;
-
-        admission.UpdatedAt = DateTime.UtcNow;
+        admission.AssignManager(managerId);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await messagePublisher.PublishAsync(
