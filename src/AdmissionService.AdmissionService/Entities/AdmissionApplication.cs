@@ -77,14 +77,20 @@ public class AdmissionApplication
             {
                 item.Priority = newPriority;
             }
-            else if (oldPriority < newPriority && item.Priority > oldPriority && item.Priority <= newPriority)
+            else if (ShouldDecreasePriority(item.Priority, oldPriority, newPriority))
             {
                 item.Priority--;
             }
-            else if (oldPriority > newPriority && item.Priority >= newPriority && item.Priority < oldPriority)
+            else if (ShouldIncreasePriority(item.Priority, oldPriority, newPriority))
             {
                 item.Priority++;
             }
         }
     }
+
+    private static bool ShouldDecreasePriority(int priority, int oldPriority, int newPriority) =>
+        oldPriority < newPriority && priority > oldPriority && priority <= newPriority;
+
+    private static bool ShouldIncreasePriority(int priority, int oldPriority, int newPriority) =>
+        oldPriority > newPriority && priority >= newPriority && priority < oldPriority;
 }
