@@ -286,10 +286,7 @@ public class DictionaryImporter(
         }
         else
         {
-            entity.Name = model.Name;
-            entity.EducationLevelId = model.EducationLevel.Id;
-            entity.UpdatedAt = DateTime.UtcNow;
-            entity.NextEducationLevels.Clear();
+            entity.BeginUpdate(model.Name, model.EducationLevel.Id);
         }
 
         return entity;

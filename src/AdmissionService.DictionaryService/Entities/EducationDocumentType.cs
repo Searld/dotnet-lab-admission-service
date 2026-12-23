@@ -22,4 +22,12 @@ public class EducationDocumentType
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void BeginUpdate(string name, int educationLevelId)
+    {
+        Name = name;
+        EducationLevelId = educationLevelId;
+        UpdatedAt = DateTime.UtcNow;
+        NextEducationLevels.Clear();
+    }
 }
