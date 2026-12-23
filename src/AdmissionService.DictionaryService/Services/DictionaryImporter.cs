@@ -18,8 +18,16 @@ public class DictionaryImporter(
     IMessagePublisher messagePublisher,
     ILogger<DictionaryImporter> logger)
 {
+    private enum ImportKind
+    {
+        EducationLevels,
+        Faculties,
+        Programs,
+        DocumentTypes
+    }
+
     public Task<ImportStatusDto> ImportEducationLevelsAsync() =>
-        RunImportAsync("EducationLevels", async () =>
+        RunImportAsync(ImportKind.EducationLevels, async () =>
         {
             var levels = await externalClient.GetEducationLevelsAsync();
             await UpsertEducationLevelsAsync(levels);
@@ -27,7 +35,7 @@ public class DictionaryImporter(
         });
 
     public Task<ImportStatusDto> ImportFacultiesAsync() =>
-        RunImportAsync("Faculties", async () =>
+        RunImportAsync(ImportKind.Faculties, async () =>
         {
             var faculties = await externalClient.GetFacultiesAsync();
             await UpsertFacultiesAsync(faculties);
@@ -35,7 +43,7 @@ public class DictionaryImporter(
         });
 
     public Task<ImportStatusDto> ImportProgramsAsync(int? totalPages = null) =>
-        RunImportAsync("Programs", async () =>
+        RunImportAsync(ImportKind.Programs, async () =>
         {
             var programModels = await externalClient.GetAllProgramModelsAsync();
             if (programModels.Count == 0)
@@ -48,7 +56,7 @@ public class DictionaryImporter(
         });
 
     public Task<ImportStatusDto> ImportDocumentTypesAsync() =>
-        RunImportAsync("DocumentTypes", async () =>
+        RunImportAsync(ImportKind.DocumentTypes, async () =>
         {
             var models = await externalClient.GetDocumentTypeModelsAsync();
             if (models.Count == 0)
@@ -60,8 +68,9 @@ public class DictionaryImporter(
             return await UpsertDocumentTypesAsync(models);
         });
 
-    private async Task<ImportStatusDto> RunImportAsync(string importType, Func<Task<int>> importAction)
+    private async Task<ImportStatusDto> RunImportAsync(ImportKind kind, Func<Task<int>> importAction)
     {
+        var importType = kind.ToString();
         logger.LogInformation("Starting import of {ImportType}", importType);
 
         var importStatus = new ImportStatus(importType);
@@ -75,7 +84,7 @@ public class DictionaryImporter(
             dbContext.ImportStatuses.Update(importStatus);
             await dbContext.SaveChangesAsync();
 
-            InvalidateCache(importType);
+            InvalidateCache(kind);
 
             await messagePublisher.PublishAsync(
                 "dictionary.imported",
@@ -311,13 +320,13 @@ public class DictionaryImporter(
         }
     }
 
-    private void InvalidateCache(string importType)
+    private void InvalidateCache(ImportKind kind)
     {
         cache.Remove("education_levels");
         cache.Remove("faculties");
         cache.Remove("document_types");
 
-        if (importType is "Programs" or "Faculties" or "EducationLevels")
+        if (kind is ImportKind.Programs or ImportKind.Faculties or ImportKind.EducationLevels)
         {
             // Program list cache keys are parameterized; clear the whole cache segment by recreating entries lazily.
             if (cache is MemoryCache memoryCache)
